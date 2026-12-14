@@ -478,6 +478,26 @@ input[type="range"]::-moz-range-thumb{
 .deposit-flow-note{margin-top:26px;padding:20px 22px;border-left:3px solid var(--gold);background:rgba(255,255,255,.7);font-size:12px;line-height:1.8;color:var(--muted)}
 .deposit-flow-note strong{color:var(--ink)}
 @media(max-width:760px){.deposit-flow{padding:64px 0}.deposit-flow-grid{grid-template-columns:minmax(0,1fr)}.deposit-stage{padding:25px 22px}}
+
+/* ============================= MORTGAGE COMPARISON ============================= */
+.mortgage-comparison{padding:100px 0;background:#f1f0e8;border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.mortgage-comparison-head{max-width:820px;margin-bottom:38px}
+.mortgage-table-wrap{width:100%;overflow-x:auto;border:1px solid var(--line);border-radius:var(--radius-lg);background:#fff;box-shadow:var(--shadow-sm);-webkit-overflow-scrolling:touch}
+.mortgage-table{width:100%;min-width:900px;border-collapse:collapse;text-align:left;font-size:12px;line-height:1.75}
+.mortgage-table thead th{padding:18px 20px;background:var(--green);color:#f7f5ed;font:700 11px/1.5 var(--display);letter-spacing:.04em;vertical-align:top}
+.mortgage-table thead th:first-child{width:19%}
+.mortgage-table tbody th,.mortgage-table tbody td{padding:19px 20px;border-bottom:1px solid var(--line);vertical-align:top}
+.mortgage-table tbody th{width:19%;background:#f8f7f2;color:var(--ink);font:700 12px/1.65 var(--display);letter-spacing:-.01em}
+.mortgage-table tbody td{width:40.5%;color:#626e64}
+.mortgage-table tbody tr:last-child th,.mortgage-table tbody tr:last-child td{border-bottom:0}
+.mortgage-slot-cost+.mortgage-slot-cost{margin-top:15px;padding-top:14px;border-top:1px dashed var(--line)}
+.mortgage-slot-cost strong{display:block;margin-bottom:4px;color:var(--green);font:700 13px/1.5 var(--display)}
+.mortgage-slot-cost span{display:block}
+.mortgage-disclosure{margin-top:22px;padding:25px 28px;border:1px solid var(--line);border-left:3px solid var(--gold);border-radius:var(--radius);background:rgba(255,255,255,.78);box-shadow:var(--shadow-sm)}
+.mortgage-disclosure p{font-size:11.5px;line-height:1.85;color:var(--muted);margin:0}
+.mortgage-disclosure p+p{margin-top:12px}
+.mortgage-disclosure strong{color:var(--ink)}
+@media(max-width:760px){.mortgage-comparison{padding:68px 0}.mortgage-table{min-width:820px}.mortgage-table thead th,.mortgage-table tbody th,.mortgage-table tbody td{padding:15px 14px}.mortgage-disclosure{padding:21px 19px}}
 </style>
 </head>
 <body>
@@ -768,6 +788,77 @@ input[type="range"]::-moz-range-thumb{
         </div>
       </div>
     </div>
+  </div>
+</section>
+
+
+<!-- ============================= MORTGAGE COMPARISON ============================= -->
+<section id="mortgage-comparison" class="mortgage-comparison">
+  <div class="wrap">
+    <div class="mortgage-comparison-head">
+      <span class="section-kicker">ILLUSTRATIVE COST &amp; TIMELINE COMPARISON</span>
+      <h2 class="section-title">Conventional UK Mortgage vs. Thrifty ROSCA</h2>
+      <p class="section-sub">The table compares the cost structure, waiting time to occupy a property and repayment period under a conventional UK mortgage and Thrifty ROSCA. The figures are illustrative and show how the total is built up.</p>
+    </div>
+
+    <div class="mortgage-table-wrap" role="region" aria-label="Mortgage and Thrifty ROSCA comparison table" tabindex="0">
+      <table class="mortgage-table">
+        <thead>
+          <tr>
+            <th scope="col">Comparison</th>
+            <th scope="col">Conventional UK Mortgage</th>
+            <th scope="col">Thrifty ROSCA (100-Member Cohort)</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <th scope="row">Interest / Fee Rate</th>
+            <td>~5.97% interest (December 2026 UK average fixed mortgage rate).</td>
+            <td>0% interest with a 1% one-off payout service fee.</td>
+          </tr>
+          <tr>
+            <th scope="row">Wait to Occupy / Possess Property</th>
+            <td>Illustratively 0–3 months after mortgage approval to complete the purchase and take possession, subject to conveyancing.</td>
+            <td>Slot #1: Month 1 (about 0.08 years). Slot #50: Month 50 (about 4.17 years). Slot #100: Month 100 (about 8.33 years). The slot month is when the member is scheduled to receive the property-purchase payout; occupation follows completion.</td>
+          </tr>
+          <tr>
+            <th scope="row">Time to Pay Off Property</th>
+            <td>25 years (illustrative repayment term).</td>
+            <td>100 months (8.33 years) for every member, regardless of slot number.</td>
+          </tr>
+          <tr>
+            <th scope="row">£150k Property — Total Outlay</th>
+            <td>~£275,100, including approximately £125,100 interest.</td>
+            <td>
+              <div class="mortgage-slot-cost"><strong>Slot #1: £219,000</strong><span>£30,000 deposit + (£1,875 × 100 = £187,500) contributions + £1,500 service fee. No waiting-period rent included.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£164,000</strong><span>£7,500 deposit + (£750 × 100 = £75,000) contributions + £1,500 service fee + (£800 × 100 = £80,000) illustrative rent while waiting.</span></div>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">£200k Property — Total Outlay</th>
+            <td>~£366,800, including approximately £166,800 interest.</td>
+            <td>
+              <div class="mortgage-slot-cost"><strong>Slot #1: £292,000</strong><span>£40,000 deposit + (£2,500 × 100 = £250,000) contributions + £2,000 service fee. No waiting-period rent included.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£217,000</strong><span>£10,000 deposit + (£1,000 × 100 = £100,000) contributions + £2,000 service fee + (£1,050 × 100 = £105,000) illustrative rent while waiting.</span></div>
+            </td>
+          </tr>
+          <tr>
+            <th scope="row">£250k Property — Total Outlay</th>
+            <td>~£458,500, including approximately £208,500 interest.</td>
+            <td>
+              <div class="mortgage-slot-cost"><strong>Slot #1: £387,500</strong><span>£50,000 deposit + (£3,350 × 100 = £335,000) contributions + £2,500 service fee. No waiting-period rent included.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£227,500</strong><span>£15,000 deposit + (£1,000 × 100 = £100,000) contributions + £2,500 service fee + (£1,100 × 100 = £110,000) illustrative rent while waiting.</span></div>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <aside class="mortgage-disclosure" aria-label="Comparison assumptions and important information">
+      <p><strong>How to read these estimates:</strong> Mortgage totals assume a 10% deposit and a 25-year repayment term calculated at an illustrative 5.97% fixed rate. The rate and totals are estimates, not a mortgage offer or guaranteed rate. Mortgage figures exclude arrangement fees, valuation and legal costs, stamp duty, insurance and maintenance.</p>
+      <p><strong>Thrifty ROSCA totals:</strong> Each total adds the stated upfront deposit, 100 monthly contributions and the 1% payout service fee. For Slot #100, the estimate also adds 100 months of illustrative rent while the member waits for the property: £800/month on the £150k tier, £1,050/month on the £200k tier and £1,100/month on the £250k tier. No waiting-period rent is added to Slot #1. These rent amounts are assumptions for comparison, not guaranteed rents or fixed tier entitlements.</p>
+      <p>All figures are illustrative and do not include every possible property-purchase, ownership or participation cost. Actual costs, timing and outcomes may differ.</p>
+    </aside>
   </div>
 </section>
 
