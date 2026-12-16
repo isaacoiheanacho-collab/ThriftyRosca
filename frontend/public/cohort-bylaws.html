@@ -29,7 +29,8 @@
 .footer-bottom{max-width:1240px;margin:auto;display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;padding-top:22px;font-size:10px;color:#8a9a8f}
 @media(max-width:800px){.hero-meta{grid-template-columns:1fr}.footer-grid{grid-template-columns:1fr;gap:26px}.footer-bottom{flex-direction:column}.site-header{height:70px}.charter-hero{padding:52px 0 58px}}
 @media(max-width:480px){.meta-item{display:block}.meta-item span{display:block;margin-bottom:4px}}
-</style></head><body>
+</style><link rel="stylesheet" href="/chat-widget.css" />
+</head><body>
 <header class="site-header"><a href="/" class="brand" aria-label="Thrifty ROSCA home"><span class="brand-mark">T</span><span class="brand-copy"><strong>THRIFTY ROSCA</strong><small>PROPERTY-FOCUSED ROSCA</small></span></a><a href="/" class="header-home">Back to website →</a></header>
 <section class="charter-hero"><div class="wrap hero-inner"><span class="eyebrow">Association Rules</span><h1>THRIFTY ROSCA — <em>Master Cohort Bylaws</em></h1><div class="hero-meta"><div class="meta-item"><span>Document Status:</span><strong>Formal Governing Cohort Bylaws of Thrifty Rosca CLG</strong></div><div class="meta-item"><span>Jurisdiction:</span><strong>England and Wales</strong></div><div class="meta-item"><span>Model Structure:</span><strong>Mutual Association of Common Interest (100-Member, 100-Month, 0%-Interest Homeownership Cohort)</strong></div><div class="meta-item"><span>Governing Documents:</span><strong>These Master Cohort Bylaws, the Master Member Charter, the Member Agreement, the Escrow Agreement, the On-Demand Bank Guarantee / Surety Bond, the Legal Charge, and the Form P Restriction.</strong></div></div></div></section>
 <main class="wrap layout"><nav class="contents"><b>BYLAW CONTENTS</b>
@@ -183,4 +184,39 @@
     <p class="footer-legal">Thrifty ROSCA is operated by Thrifty Rosca CLG, a company limited by guarantee registered in England and Wales. The information and governance rules set out above describe the terms of cohort participation and must be read alongside the executed Member Agreement, Escrow Agreement, On-Demand Bank Guarantee or Surety Bond, HM Land Registry Legal Charge, and Form P Restriction. Thrifty Rosca CLG is not a bank, building society, mortgage lender, or regulated financial adviser, and nothing in these documents constitutes financial, mortgage, tax, or legal advice. Members should obtain independent UK legal, tax, and financial advice before entering into binding commitments.</p>
   </div>
   <div class="footer-bottom"><span>© 2026 Thrifty ROSCA. All rights reserved.</span><span>London, United Kingdom</span></div>
-</footer></body></html>
+</footer>
+<!-- Thrifty ROSCA information assistant -->
+<button id="thrifty-chat-launcher" type="button" aria-controls="thrifty-chat-panel" aria-expanded="false">
+  <span class="tc-spark" aria-hidden="true">✦</span><span>Ask Thrifty ROSCA</span>
+</button>
+<section id="thrifty-chat-panel" aria-label="Thrifty ROSCA information assistant" aria-live="polite">
+  <header class="tc-head">
+    <div><div class="tc-head-title">Thrifty ROSCA Assistant</div><div class="tc-head-sub">General information about the published model</div></div>
+    <button class="tc-close" type="button" aria-label="Close chat">×</button>
+  </header>
+  <div class="tc-messages" role="log" aria-live="polite"></div>
+  <div class="tc-quick" aria-label="Suggested questions">
+    <button type="button" data-prompt="How does the 100-month cohort work?">How does the 100-month cohort work?</button>
+    <button type="button" data-prompt="What are the £150k–£250k tiers?">What are the £150k–£250k tiers?</button>
+    <button type="button" data-prompt="How are member funds protected?">How are member funds protected?</button>
+  </div>
+  <div class="tc-status" role="status"></div>
+  <form class="tc-compose">
+    <input id="tc-input" name="message" type="text" maxlength="1500" placeholder="Ask a question…" autocomplete="off" aria-label="Your message" required />
+    <button class="tc-send" type="submit">Send</button>
+  </form>
+  <button class="tc-follow-toggle" type="button">Request a follow-up</button>
+  <form class="tc-follow-form">
+    <input name="name" type="text" maxlength="100" placeholder="Your name" autocomplete="name" required />
+    <input name="email" type="email" maxlength="254" placeholder="Email address" autocomplete="email" required />
+    <select name="tier" required aria-label="Property tier">
+      <option value="">Select property tier</option><option>£150k</option><option>£200k</option><option>£250k</option>
+    </select>
+    <button type="submit">Prepare follow-up email</button>
+    <p class="tc-follow-note">Your email app will open with a draft. Add Thrifty ROSCA's official contact email and send it to submit your request.</p>
+  </form>
+  <footer class="tc-footer">AI assistant for general platform information only — not regulated financial advice.</footer>
+</section>
+<script src="/chat-widget.js" defer></script>
+
+</body></html>
