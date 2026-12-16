@@ -61,3 +61,18 @@ If the API or database is not configured, the calculator remains usable for esti
 ### Important deployment and launch limitation
 
 The frontend and API are separate deployments unless a proxy is configured. Vercel's static deployment does not automatically run the Express service. Configure the API URL and CORS origin in the actual hosting environments. Do not collect real applicant information until the privacy notice, retention policy, access controls, rate limiting/abuse protection, and operational review process are in place.
+
+## Website AI assistant (Gemini)
+
+The floating "Ask Thrifty ROSCA" assistant is served by the Express API:
+- `POST /api/chat` — Gemini-backed public information assistant.
+- `POST /api/chat/follow-up` — forwards a follow-up request to an organisation-controlled HTTPS webhook.
+
+Configure these environment variables on the **backend host** (never in frontend code):
+- `GEMINI_API_KEY` — secret key created in Google AI Studio.
+- `GEMINI_MODEL` — optional model override; defaults to `gemini-3.5-flash-lite`.
+- `CHAT_FOLLOWUP_WEBHOOK_URL` — optional HTTPS webhook for name/email/tier follow-up submissions. No Formspree endpoint is currently configured in this repository. Without this setting the form returns a clear unavailable response and does not store submissions.
+
+The public website is static on Vercel while the Express API is a separate deployment. Set `window.THRIFTY_API_BASE_URL` to the deployed backend's HTTPS origin before the chat widget script loads (in `frontend/public/index.html`), or configure a same-origin Vercel rewrite/proxy to the Express service. Leaving it empty works only when `/api` is available on the website's own origin. Do not expose `GEMINI_API_KEY` or the follow-up webhook URL in the frontend.
+
+Chat requests are rate-limited and capped by message count/length. The server-controlled assistant prompt treats conversation content as untrusted and avoids presenting unverified legal or regulatory assertions as established facts. The assistant is not a substitute for qualified legal, financial or regulatory advice.
