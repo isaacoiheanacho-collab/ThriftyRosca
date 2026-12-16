@@ -56,11 +56,10 @@ function htmlToText(html) {
 
 let cachedKnowledge = "";
 let knowledgeFetchedAt = 0;
-async function getWebsiteKnowledge() {
+async function getWebsiteKnowledge(request) {
   if (cachedKnowledge && Date.now() - knowledgeFetchedAt < 5 * 60 * 1000) return cachedKnowledge;
-  const configured = process.env.PUBLIC_SITE_URL ||
-    (process.env.VERCEL_PROJECT_PRODUCTION_URL ? "https://" + process.env.VERCEL_PROJECT_PRODUCTION_URL :
-    process.env.VERCEL_URL ? "https://" + process.env.VERCEL_URL : "https://thriftyrosca.vercel.app");
+  const requestOrigin = new URL(request.url).origin;
+  const configured = process.env.PUBLIC_SITE_URL || requestOrigin;
   const origin = new URL(configured).origin;
   const pages = [
     ["/", "Main website, About, FAQ and Property Explorer"],
@@ -76,11 +75,11 @@ async function getWebsiteKnowledge() {
       const response = await fetch(new URL(path, origin), { headers: { Accept: "text/html" }, signal: AbortSignal.timeout(7000) });
       if (!response.ok) return "\n[" + label + ": unavailable (" + response.status + ")]";
       const html = await response.text();
-      return "\n\n===== " + label + " (" + path + ") =====\n" + htmlToText(html).slice(0, path === "/" ? 26000 : 18000);
+      return "\n\n===== " + label + " (" + path + ") =====\n" + htmlToText(html).slice(0, path === "/" ? 30000 : 14000);
     } catch { return "\n[" + label + ": could not be retrieved]"; }
   }));
   const joined = sections.join("\n");
-  if (joined.trim()) { cachedKnowledge = joined.slice(0, 85000); knowledgeFetchedAt = Date.now(); return cachedKnowledge; }
+  if (joined.trim()) { cachedKnowledge = joined.slice(0, 110000); knowledgeFetchedAt = Date.now(); return cachedKnowledge; }
   return "The website pages could not be retrieved for this request.";
 }
 
@@ -106,7 +105,7 @@ export async function POST(request) {
   if (totalChars > MAX_TOTAL_CHARS) return json({ error: "This conversation is too long. Please start a new chat." }, 413);
 
   try {
-    const knowledge = await getWebsiteKnowledge();
+    const knowledge = await getWebsiteKnowledge(request);
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
