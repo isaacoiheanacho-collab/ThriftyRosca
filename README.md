@@ -69,7 +69,7 @@ The public website and AI assistant are deployed together on Vercel:
 - Static website assets are in `frontend/public`.
 - Vercel Serverless Function: `frontend/api/chat.js` (`POST /api/chat`).
 - The browser calls the relative same-origin path `/api/chat`; no separate Express API, CORS configuration or API base URL is required.
-- Set `GEMINI_API_KEY` in the Vercel project's Environment Variables for Production (and Preview/Development if needed). Never put the key in browser JavaScript.
+- Set `GEMINI_API_KEY` in the Vercel project Environment Variables for Production (and Preview/Development if needed). Never put the key in browser JavaScript. The function defaults to `gemini-3.5-flash-lite`; `GEMINI_MODEL` can override it.
 - Optional `PUBLIC_SITE_URL` can identify the public website origin used by the function to retrieve the published home page, Member Charter, Risk Disclosure, Cohort Bylaws, AML & KYC Policy, Privacy Policy and Terms of Service as its live knowledge source. If unset, the function uses Vercel's deployment URL/production URL, then the site's known Vercel domain.
 - The follow-up form opens a pre-filled email draft; it does not claim to submit a request automatically. The visitor must add the organisation's official recipient address and send it.
 
