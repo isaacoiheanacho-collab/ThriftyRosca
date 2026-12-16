@@ -22,16 +22,15 @@ const SYSTEM_INSTRUCTION = [
   "If information is missing, inconsistent or uncertain, say so plainly. Do not invent contact details, fees, guarantees, dates, availability or legal claims."
 ].join("\n");
 
-function json(data, status = 200) {
-  return new Response(JSON.stringify(data), {
-    status,
-    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", "X-Content-Type-Options": "nosniff" }
-  });
+function json(res, data, status = 200) {
+  res.setHeader("Cache-Control", "no-store");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  return res.status(status).json(data);
 }
 
-function checkRateLimit(request) {
-  const forwarded = request.headers.get("x-forwarded-for") || "";
-  const ip = forwarded.split(",")[0].trim() || "unknown";
+function checkRateLimit(req) {
+  const forwarded = req.headers["x-forwarded-for"] || "";
+  const ip = String(forwarded).split(",")[0].trim() || req.socket?.remoteAddress || "unknown";
   const now = Date.now();
   const current = requestBuckets.get(ip);
   if (!current || now - current.startedAt >= RATE_WINDOW_MS) {
@@ -56,10 +55,12 @@ function htmlToText(html) {
 
 let cachedKnowledge = "";
 let knowledgeFetchedAt = 0;
-async function getWebsiteKnowledge(request) {
+async function getWebsiteKnowledge(req) {
   if (cachedKnowledge && Date.now() - knowledgeFetchedAt < 5 * 60 * 1000) return cachedKnowledge;
-  const requestOrigin = new URL(request.url).origin;
+  const forwardedHost = req.headers["x-forwarded-host"] || req.headers.host;
+  const requestOrigin = forwardedHost ? "https://" + String(forwardedHost).split(",")[0].trim() : "";
   const configured = process.env.PUBLIC_SITE_URL || requestOrigin;
+  if (!configured) throw new Error("Unable to determine the public website origin");
   const origin = new URL(configured).origin;
   const pages = [
     ["/", "Main website, About, FAQ and Property Explorer"],
@@ -83,29 +84,32 @@ async function getWebsiteKnowledge(request) {
   return "The website pages could not be retrieved for this request.";
 }
 
-export async function POST(request) {
-  if (!checkRateLimit(request)) return json({ error: "Too many chat requests. Please wait a little before trying again." }, 429);
+module.exports = async function handler(req, res) {
+  if (req.method !== "POST") {
+    res.setHeader("Allow", "POST");
+    return json(res, { error: "Method not allowed." }, 405);
+  }
+  if (!checkRateLimit(req)) return json(res, { error: "Too many chat requests. Please wait a little before trying again." }, 429);
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) return json({ error: "The chat assistant is not configured yet. Please try again later." }, 503);
-  let body;
-  try { body = await request.json(); } catch { return json({ error: "Please send a valid chat request." }, 400); }
+  if (!apiKey) return json(res, { error: "The chat assistant is not configured yet. Please try again later." }, 503);
+  const body = req.body;
   if (!Array.isArray(body?.messages) || body.messages.length === 0 || body.messages.length > MAX_MESSAGES) {
-    return json({ error: "Please send up to 12 recent conversation messages." }, 400);
+    return json(res, { error: "Please send up to 12 recent conversation messages." }, 400);
   }
   const contents = [];
   for (const item of body.messages) {
     if (!item || typeof item !== "object" || !["user", "assistant"].includes(item.role) ||
         typeof item.content !== "string" || item.content.trim().length === 0 || item.content.length > MAX_MESSAGE_CHARS) {
-      return json({ error: "Each message must have a valid role and contain 1–1,500 characters." }, 400);
+      return json(res, { error: "Each message must have a valid role and contain 1–1,500 characters." }, 400);
     }
     contents.push({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content.trim() }] });
   }
-  if (contents[contents.length - 1].role !== "user") return json({ error: "The latest message must be from the visitor." }, 400);
+  if (contents[contents.length - 1].role !== "user") return json(res, { error: "The latest message must be from the visitor." }, 400);
   const totalChars = contents.reduce((sum, item) => sum + item.parts[0].text.length, 0);
-  if (totalChars > MAX_TOTAL_CHARS) return json({ error: "This conversation is too long. Please start a new chat." }, 413);
+  if (totalChars > MAX_TOTAL_CHARS) return json(res, { error: "This conversation is too long. Please start a new chat." }, 413);
 
   try {
-    const knowledge = await getWebsiteKnowledge(request);
+    const knowledge = await getWebsiteKnowledge(req);
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/" + encodeURIComponent(MODEL) + ":generateContent", {
       method: "POST",
       headers: { "Content-Type": "application/json", "x-goog-api-key": apiKey },
@@ -118,13 +122,13 @@ export async function POST(request) {
     const result = await response.json().catch(() => ({}));
     if (!response.ok) {
       console.error("Gemini API error", response.status, result?.error?.message || "Unknown error");
-      return json({ error: response.status === 429 ? "The assistant is busy right now. Please try again shortly." : "The assistant could not complete that response. Please try again." }, response.status === 429 ? 429 : 502);
+      return json(res, { error: response.status === 429 ? "The assistant is busy right now. Please try again shortly." : "The assistant could not complete that response. Please try again." }, response.status === 429 ? 429 : 502);
     }
     const reply = result?.candidates?.[0]?.content?.parts?.map((part) => part.text || "").join("").trim();
-    if (!reply) return json({ error: "The assistant returned an empty response. Please try again." }, 502);
-    return json({ reply });
+    if (!reply) return json(res, { error: "The assistant returned an empty response. Please try again." }, 502);
+    return json(res, { reply });
   } catch (error) {
     console.error("Chat function failed", error instanceof Error ? error.name : "Unknown error");
-    return json({ error: "The assistant is temporarily unavailable. Please try again." }, 502);
+    return json(res, { error: "The assistant is temporarily unavailable. Please try again." }, 502);
   }
-}
+};
