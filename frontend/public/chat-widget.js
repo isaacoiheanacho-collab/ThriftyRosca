@@ -1,7 +1,5 @@
 (function(){
 "use strict";
-const API_BASE=(window.THRIFTY_API_BASE_URL||"").replace(/\/$/,"");
-const endpoint=(path)=>API_BASE+path;
 const panel=document.getElementById("thrifty-chat-panel");
 const launcher=document.getElementById("thrifty-chat-launcher");
 if(!panel||!launcher)return;
@@ -25,7 +23,7 @@ async function ask(text){
  const prompt=String(text||"").trim();if(!prompt||busy)return;
  addMessage("user",prompt);history.push({role:"user",content:prompt});input.value="";setBusy(true);
  try{
-  const response=await fetch(endpoint("/api/chat"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
+  const response=await fetch("/api/chat",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({messages:history.slice(-12)})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||"The assistant is temporarily unavailable.");
   const reply=String(data.reply||"").trim();if(!reply)throw new Error("The assistant returned an empty response.");
@@ -43,11 +41,11 @@ panel.querySelector(".tc-follow-form").addEventListener("submit",async(event)=>{
  button.disabled=true;note.textContent="Sending…";
  const values=Object.fromEntries(new FormData(follow).entries());
  try{
-  const response=await fetch(endpoint("/api/chat/follow-up"),{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(values)});
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||"Follow-up requests are not available.");
-  note.textContent=data.message||"Thank you. Your request has been sent.";follow.reset();
- }catch(error){note.textContent=error.message||"Unable to send. Please try again later.";}
+  const subject=encodeURIComponent("Thrifty ROSCA — follow-up request");
+  const body=encodeURIComponent("Hello Thrifty ROSCA,\n\nPlease follow up with me about the following property tier.\n\nName: "+values.name+"\nEmail: "+values.email+"\nProperty tier: "+values.tier+"\n\nPlease add the organisation's official contact email in the recipient field before sending.");
+  window.location.href="mailto:?subject="+subject+"&body="+body;
+  note.textContent="Your email app should open with your details pre-filled. Add Thrifty ROSCA's official contact email before sending; your request is not submitted until you send the email.";
+ }catch(error){note.textContent="Could not open your email app. Please try again.";}
  finally{button.disabled=false;}
 });
 addMessage("assistant","Hello! I’m the Thrifty ROSCA information assistant. I can explain the published model, tiers and cohort process. What would you like to know?");
