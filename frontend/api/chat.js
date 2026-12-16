@@ -1,6 +1,7 @@
 const MODEL = process.env.GEMINI_MODEL || "gemini-3.5-flash-lite";
 const MAX_MESSAGES = 12;
-const MAX_MESSAGE_CHARS = 1500;
+const MAX_USER_MESSAGE_CHARS = 1500;
+const MAX_ASSISTANT_MESSAGE_CHARS = 6000;
 const MAX_TOTAL_CHARS = 8000;
 const RATE_WINDOW_MS = 15 * 60 * 1000;
 const RATE_LIMIT = 20;
@@ -8,7 +9,7 @@ const requestBuckets = new Map();
 
 const SYSTEM_INSTRUCTION = [
   "You are the Thrifty ROSCA Ltd website information assistant.",
-  "Answer visitors clearly, politely and concisely. Use the published website material supplied below as your primary source of truth.",
+  "Answer visitors clearly, politely and concisely. Keep each reply under approximately 900 characters where practical, ideally 3–4 short bullet points suitable for mobile reading. Use the published website material supplied below as your primary source of truth.",
   "Thrifty ROSCA Ltd is described on its website as a UK Company Limited by Guarantee operating a property-focused rotating savings and credit association (ROSCA), supported by PropTech workflow automation and cohort administration.",
   "The published model describes 100 members in a 100-month cohort, with one member scheduled to receive a property-purchase payout each month. Published property tiers are £150,000, £200,000 and £250,000. Each slot is intended to fund one separate property in the slot holder's sole legal name; it is not shared ownership or co-buying.",
   "The published model describes 0% interest and a separate 1% payout service fee for administration, escrow coordination, compliance verification and platform operations. Do not describe the service fee as interest.",
@@ -98,13 +99,21 @@ module.exports = async function handler(req, res) {
   }
   const contents = [];
   for (const item of body.messages) {
-    if (!item || typeof item !== "object" || !["user", "assistant"].includes(item.role) ||
-        typeof item.content !== "string" || item.content.trim().length === 0 || item.content.length > MAX_MESSAGE_CHARS) {
-      return json(res, { error: "Each message must have a valid role and contain 1–1,500 characters." }, 400);
+    const role = item && typeof item === "object" ? item.role : null;
+    const content = item && typeof item === "object" ? item.content : null;
+    const validRole = role === "user" || role === "assistant" || role === "model";
+    const normalizedRole = role === "user" ? "user" : "model";
+    const maxChars = role === "user" ? MAX_USER_MESSAGE_CHARS : MAX_ASSISTANT_MESSAGE_CHARS;
+    if (!validRole || typeof content !== "string" || content.trim().length === 0 || content.trim().length > maxChars) {
+      return json(res, { error: role === "user"
+        ? "Visitor messages must contain 1–1,500 characters."
+        : "Assistant conversation history must contain 1–6,000 characters." }, 400);
     }
-    contents.push({ role: item.role === "assistant" ? "model" : "user", parts: [{ text: item.content.trim() }] });
+    contents.push({ role: normalizedRole, parts: [{ text: content.trim() }] });
   }
-  if (contents[contents.length - 1].role !== "user") return json(res, { error: "The latest message must be from the visitor." }, 400);
+  if (body.messages[body.messages.length - 1]?.role !== "user") {
+    return json(res, { error: "The latest message must be from the visitor." }, 400);
+  }
   const totalChars = contents.reduce((sum, item) => sum + item.parts[0].text.length, 0);
   if (totalChars > MAX_TOTAL_CHARS) return json(res, { error: "This conversation is too long. Please start a new chat." }, 413);
 
