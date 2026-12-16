@@ -32,6 +32,7 @@
 @media(max-width:800px){.hero-meta{grid-template-columns:1fr}}
 @media(max-width:480px){.meta-item{display:block}.meta-item span{display:block;margin-bottom:4px}}
 </style>
+<link rel="stylesheet" href="/chat-widget.css" />
 </head>
 <body>
 <header class="site-header">
@@ -50,5 +51,40 @@
   </div>
   <div class="footer-bottom"><span>© 2026 Thrifty ROSCA. All rights reserved.</span><span>London, United Kingdom</span></div>
 </footer>
+
+<!-- Thrifty ROSCA information assistant -->
+<button id="thrifty-chat-launcher" type="button" aria-controls="thrifty-chat-panel" aria-expanded="false">
+  <span class="tc-spark" aria-hidden="true">✦</span><span>Ask Thrifty ROSCA</span>
+</button>
+<section id="thrifty-chat-panel" aria-label="Thrifty ROSCA information assistant" aria-live="polite">
+  <header class="tc-head">
+    <div><div class="tc-head-title">Thrifty ROSCA Assistant</div><div class="tc-head-sub">General information about the published model</div></div>
+    <button class="tc-close" type="button" aria-label="Close chat">×</button>
+  </header>
+  <div class="tc-messages" role="log" aria-live="polite"></div>
+  <div class="tc-quick" aria-label="Suggested questions">
+    <button type="button" data-prompt="How does the 100-month cohort work?">How does the 100-month cohort work?</button>
+    <button type="button" data-prompt="What are the £150k–£250k tiers?">What are the £150k–£250k tiers?</button>
+    <button type="button" data-prompt="How are member funds protected?">How are member funds protected?</button>
+  </div>
+  <div class="tc-status" role="status"></div>
+  <form class="tc-compose">
+    <input id="tc-input" name="message" type="text" maxlength="1500" placeholder="Ask a question…" autocomplete="off" aria-label="Your message" required />
+    <button class="tc-send" type="submit">Send</button>
+  </form>
+  <button class="tc-follow-toggle" type="button">Request a follow-up</button>
+  <form class="tc-follow-form">
+    <input name="name" type="text" maxlength="100" placeholder="Your name" autocomplete="name" required />
+    <input name="email" type="email" maxlength="254" placeholder="Email address" autocomplete="email" required />
+    <select name="tier" required aria-label="Property tier">
+      <option value="">Select property tier</option><option>£150k</option><option>£200k</option><option>£250k</option>
+    </select>
+    <button type="submit">Prepare follow-up email</button>
+    <p class="tc-follow-note">Your email app will open with a draft. Add Thrifty ROSCA's official contact email and send it to submit your request.</p>
+  </form>
+  <footer class="tc-footer">AI assistant for general platform information only — not regulated financial advice.</footer>
+</section>
+<script src="/chat-widget.js" defer></script>
+
 </body>
 </html>
