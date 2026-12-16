@@ -62,17 +62,19 @@ If the API or database is not configured, the calculator remains usable for esti
 
 The frontend and API are separate deployments unless a proxy is configured. Vercel's static deployment does not automatically run the Express service. Configure the API URL and CORS origin in the actual hosting environments. Do not collect real applicant information until the privacy notice, retention policy, access controls, rate limiting/abuse protection, and operational review process are in place.
 
-## Website AI assistant (Gemini)
 
-The floating "Ask Thrifty ROSCA" assistant is served by the Express API:
-- `POST /api/chat` — Gemini-backed public information assistant.
-- `POST /api/chat/follow-up` — forwards a follow-up request to an organisation-controlled HTTPS webhook.
+## Website AI assistant (Gemini on Vercel)
 
-Configure these environment variables on the **backend host** (never in frontend code):
-- `GEMINI_API_KEY` — secret key created in Google AI Studio.
-- `GEMINI_MODEL` — optional model override; defaults to `gemini-3.5-flash-lite`.
-- `CHAT_FOLLOWUP_WEBHOOK_URL` — optional HTTPS webhook for name/email/tier follow-up submissions. No Formspree endpoint is currently configured in this repository. Without this setting the form returns a clear unavailable response and does not store submissions.
+The public website and AI assistant are deployed together on Vercel:
+- Static website assets are in `frontend/public`.
+- Vercel Serverless Function: `frontend/api/chat.js` (`POST /api/chat`).
+- The browser calls the relative same-origin path `/api/chat`; no separate Express API, CORS configuration or API base URL is required.
+- Set `GEMINI_API_KEY` in the Vercel project's Environment Variables for Production (and Preview/Development if needed). Never put the key in browser JavaScript.
+- Optional `PUBLIC_SITE_URL` can identify the public website origin used by the function to retrieve the published home page, Member Charter, Risk Disclosure, Cohort Bylaws, AML & KYC Policy, Privacy Policy and Terms of Service as its live knowledge source. If unset, the function uses Vercel's deployment URL/production URL, then the site's known Vercel domain.
+- The follow-up form opens a pre-filled email draft; it does not claim to submit a request automatically. The visitor must add the organisation's official recipient address and send it.
 
-The public website is static on Vercel while the Express API is a separate deployment. Set `window.THRIFTY_API_BASE_URL` to the deployed backend's HTTPS origin before the chat widget script loads (in `frontend/public/index.html`), or configure a same-origin Vercel rewrite/proxy to the Express service. Leaving it empty works only when `/api` is available on the website's own origin. Do not expose `GEMINI_API_KEY` or the follow-up webhook URL in the frontend.
+### Vercel project settings
 
-Chat requests are rate-limited and capped by message count/length. The server-controlled assistant prompt treats conversation content as untrusted and avoids presenting unverified legal or regulatory assertions as established facts. The assistant is not a substitute for qualified legal, financial or regulatory advice.
+Set **Root Directory** to `frontend` (not `frontend/public`). Keep the Framework Preset as **Other** for this static HTML project. The `public` folder contains the static website, while the sibling `api` folder contains Vercel Functions. Do not set the Root Directory to `frontend/public`, because that would place `frontend/api` outside the deployment root and Vercel would not discover the function.
+
+Leave the Build Command empty when no build is needed. The static website files are in `public`; do not move the function into that folder.
