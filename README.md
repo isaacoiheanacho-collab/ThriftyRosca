@@ -78,3 +78,46 @@ The public website and AI assistant are deployed together on Vercel:
 Set **Root Directory** to `frontend` (not `frontend/public`). Keep the Framework Preset as **Other** for this static HTML project. The `public` folder contains the static website, while the sibling `api` folder contains Vercel Functions. Do not set the Root Directory to `frontend/public`, because that would place `frontend/api` outside the deployment root and Vercel would not discover the function.
 
 Leave the Build Command empty when no build is needed. The static website files are in `public`; do not move the function into that folder.
+
+
+## Thrifty ROSCA application portal (Vercel)
+
+The current application portal is a separate static page and Vercel serverless API inside `frontend`. It does not use the separate Express backend or the legacy tier migration.
+
+### Deploy setup
+1. Keep Vercel Root Directory set to `frontend`, Framework Preset `Other`, with no build command. Vercel serves `public/` and discovers sibling `api/` functions.
+2. In Neon, open the SQL Editor for the dedicated Thrifty ROSCA application database and run the complete contents of `frontend/db/schema.sql`. This seeds Cohort 1 as three independent 100-slot cohorts (one per £150k, £200k and £250k tier).
+3. Ensure the Vercel Production environment has these exact variables configured (never put values in source control):
+   - `DATABASE_URL`
+   - `AWS_ACCESS_KEY_ID`, `AWS_SECRET_ACCESS_KEY`, `AWS_REGION`, `AWS_ENDPOINT_URL_S3`, `S3_BUCKET_NAME`
+   - `BREVO_API_KEY`, `BREVO_SENDER_EMAIL`, `ADMIN_EMAIL`
+   - `ADMIN_SESSION_SECRET` (use a cryptographically random value of at least 32 characters)
+4. Ensure the S3-compatible bucket is private. Restrict the access key to this bucket and required object operations. Configure bucket CORS to allow PUT from the production website origin with Content-Type. Do not enable public object access.
+5. From a trusted local machine, create the first Super Admin. In PowerShell:
+   ```powershell
+   cd frontend
+   npm install
+   $env:DATABASE_URL = "your Neon connection string"
+   $env:ADMIN_NAME = "Your administrator name"
+   $env:ADMIN_EMAIL = "your admin email"
+   $env:ADMIN_PASSWORD = "a unique password of at least 12 characters"
+   node scripts/create-super-admin.js
+   ```
+   Do not commit the values or share them in chat. Clear the PowerShell variables after the script if this is a shared machine.
+6. Deploy the repository to Vercel. Open `/admin.html` and sign in with the Super Admin credentials. Create individual admin accounts and assign distinct batch numbers. Each batch represents up to 1,000 applications across all three property tiers. Admins can only access applications assigned to their batch.
+7. Test the full application and review lifecycle using a non-production test applicant and test documents before opening the form publicly.
+
+### Portal routes
+- `/apply.html` — multi-step application form and private direct-to-object-storage document upload.
+- `GET /api/slots?tier=150000|200000|250000&band=top|middle|entry` — available slots.
+- `POST /api/uploads/presign` — short-lived upload URL for a single file.
+- `POST /api/apply` — validates and stores the application, associates the selected slot, and sends a Brevo notification where configured.
+- `/admin.html` — admin sign-in and review dashboard.
+- `/api/admin/login`, `/logout`, `/me`, `/applications`, `/applications/[id]`, `/audit-logs`, `/users`.
+
+### Important pre-launch checks
+- The Explorer's displayed band thresholds are illustrative. The application currently uses those same monthly net-income thresholds to calculate the initial band; affordability must be reviewed by an authorised human and the thresholds must be confirmed before real applications are invited.
+- The slot schedule is seeded from the three anchor values and the same linear interpolation method in `frontend/public/thrifty.js`. Verify the resulting 100 rows per tier against the public Explorer before accepting live applications.
+- A submitted application is pending review, not membership or a final slot award. Admin approval changes the selected slot to reserved; rejection releases it.
+- This implementation is an operational software foundation, not confirmation that the proposed ROSCA, custody, surety, escrow, data-protection or property-security arrangements are legally or regulatorily approved. Obtain specialist UK legal, regulatory and data-protection review before collecting real identity/financial documents or funds.
+- Review retention periods, privacy lawful basis, processor agreements, S3 encryption/lifecycle policies, Brevo data processing, backups, incident response, and the operational admin rota before launch.
