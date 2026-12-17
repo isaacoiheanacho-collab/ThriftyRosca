@@ -15,8 +15,8 @@ const a=await client.query(`INSERT INTO applications(first_name,last_name,date_o
 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NULL,$16,$17,$18,$19,$20) RETURNING id,application_number,fcfs_timestamp,status`,
 [clean(b.first_name),clean(b.last_name),b.date_of_birth||null,clean(b.email,254).toLowerCase(),clean(b.phone,30),clean(b.address_line1),clean(b.address_line2),clean(b.city),clean(b.postcode,20),tier,income,rent,deposit,band,slot.rows[0].id,true,true,true,true,true]);
 const batch=Math.floor((Number(a.rows[0].application_number)-1)/1000)+1;
-const admin=await client.query("SELECT u.id,u.email FROM admin_users u WHERE u.role='admin' AND u.active=true AND u.batch_index=$1 AND (SELECT count(*) FROM applications x WHERE x.assigned_admin_id=u.id)<1000 FOR UPDATE",[batch]);
-if(admin.rowCount)await client.query("UPDATE applications SET assigned_admin_id=$1 WHERE id=$2",[admin.rows[0].id,a.rows[0].id]);
+const admin=await client.query("SELECT id,email FROM admin_users WHERE role='admin' AND active=true AND batch_index=$1 FOR UPDATE",[batch]);
+if(admin.rowCount){const load=await client.query("SELECT count(*)::integer AS n FROM applications WHERE assigned_admin_id=$1",[admin.rows[0].id]);if(load.rows[0].n<1000)await client.query("UPDATE applications SET assigned_admin_id=$1 WHERE id=$2",[admin.rows[0].id,a.rows[0].id]);else admin.rows.length=0;}
 await client.query("UPDATE slots SET status='pending_review' WHERE id=$1",[slot.rows[0].id]);
 for(const d of docs)await client.query("INSERT INTO application_documents(application_id,doc_type,original_name,storage_key,mime_type,size_bytes) VALUES($1,$2,$3,$4,$5,$6)",[a.rows[0].id,d.doc_type,clean(d.filename),d.key,d.mime_type,d.size_bytes]);
 await client.query("INSERT INTO audit_logs(actor_admin_id,action,target_type,target_id,metadata) VALUES(NULL,'application_submitted','application',$1,$2)",[a.rows[0].id,JSON.stringify({application_number:a.rows[0].application_number,tier,band})]);
