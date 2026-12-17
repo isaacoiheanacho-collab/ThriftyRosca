@@ -1,0 +1,11 @@
+{
+  "name": "thrifty-rosca-web",
+  "private": true,
+  "version": "1.0.0",
+  "engines": { "node": ">=20" },
+  "dependencies": {
+    "@aws-sdk/client-s3": "^3.800.0",
+    "@aws-sdk/s3-request-presigner": "^3.800.0",
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
