@@ -1,0 +1,1 @@
+const {send,method,originOk}=require("../../lib/http");module.exports=(req,res)=>{if(!method(req,res,["POST"]))return;if(!originOk(req))return send(res,403,{error:"Request origin not allowed."});res.setHeader("Set-Cookie","thrifty_admin=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0");return send(res,200,{ok:true});};
