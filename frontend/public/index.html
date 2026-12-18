@@ -751,8 +751,8 @@ input[type="range"]::-moz-range-thumb{
           <!-- RIGHT: Fit checker -->
           <div class="fit-panel">
             <span class="section-kicker">Affordability Check</span>
-            <h3>Check your salary band fit</h3>
-            <p class="lead">Estimate which salary band matches your monthly take-home pay, current rent and target upfront deposit in the selected cohort tier.</p>
+            <h3>Check eligibility for your selected slot</h3>
+            <p class="lead">Choose a slot using the Explorer. Your deposit and monthly contribution requirements below update to match that exact slot and property tier.</p>
 
             <div class="field">
               <div class="field-head">
@@ -783,12 +783,17 @@ input[type="range"]::-moz-range-thumb{
 
             <div class="fit-result">
               <div class="fit-result-head">
-                <span>Recommended Band</span>
-                <span id="fitPill" class="band-pill band-mid">Middle Band (31–70)</span>
+                <span>Selected slot eligibility</span>
+                <span id="fitPill" class="band-pill band-mid">Checking…</span>
               </div>
-              <p class="fit-summary" id="fitSummary">Estimated safe pool capacity: ~£1,450/mo while renting.</p>
-              <p class="fit-detail" id="fitDetail">Within the £150k Tier, your budget aligns with mid-cohort slots where monthly payments and deposit stay balanced.</p>
-              <button class="btn btn-forest fit-apply" id="applyFilter">Show recommended slots in table</button>
+              <p class="fit-summary" id="fitSummary">Select a slot in the Explorer to see its requirements.</p>
+              <p class="fit-detail" id="fitDetail">Slot 1: rent is not subtracted because the scheduled payout is in Month 1. Slots 2–100: current rent is included while waiting for the payout.</p>
+              <div class="field-scale" style="margin-top:12px"><span>Selected slot</span><strong id="fitSlot">Slot 1</strong></div>
+              <div class="field-scale"><span>Required upfront deposit</span><strong id="fitDepositRequired">—</strong></div>
+              <div class="field-scale"><span>Required monthly contribution</span><strong id="fitMonthlyRequired">—</strong></div>
+              <div class="field-scale"><span>Your disposable income</span><strong id="fitDisposable">—</strong></div>
+              <div class="field-scale"><span>Required disposable income (2×)</span><strong id="fitRequiredIncome">—</strong></div>
+              <button class="btn btn-forest fit-apply" id="applyFilter">Continue with this slot</button>
             </div>
           </div>
         </div>
