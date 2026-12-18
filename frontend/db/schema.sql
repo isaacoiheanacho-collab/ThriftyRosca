@@ -47,7 +47,7 @@ CREATE TABLE IF NOT EXISTS applications (
   tier integer NOT NULL CHECK (tier IN (150000,200000,250000)),
   net_monthly_income integer NOT NULL CHECK (net_monthly_income >= 0),
   current_rent integer NOT NULL CHECK (current_rent >= 0),
-  available_deposit integer NOT NULL CHECK (available_deposit >= 0),
+  available_deposit integer CHECK (available_deposit IS NULL OR available_deposit >= 0),
   calculated_band text NOT NULL CHECK (calculated_band IN ('top','middle','entry')),
   selected_slot_id bigint REFERENCES slots(id),
   assigned_admin_id uuid REFERENCES admin_users(id),
@@ -91,9 +91,9 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 -- Published Explorer anchors, interpolated with the same two-segment linear method.
 WITH tier_anchors(tier,d1,m1,d50,m50,d100,m100) AS (
  VALUES
- (150000,30000,1875,18864,1318,7500,750),
- (200000,40000,2500,25152,1758,10000,1000),
- (250000,50000,3350,32677,2187,15000,1000)
+ (150000,37500,1800,26364,1243,15000,675),
+ (200000,50000,2400,35152,1658,20000,900),
+ (250000,62500,3000,43940,2072,25000,1125)
 ), nums AS (SELECT generate_series(1,100) AS n), calculated AS (
  SELECT a.tier,n.n,
   CASE WHEN n.n=1 THEN a.d1 WHEN n.n=50 THEN a.d50 WHEN n.n=100 THEN a.d100
