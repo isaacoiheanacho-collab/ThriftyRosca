@@ -2,7 +2,7 @@
   "use strict";
   console.log("[Thrifty] slot engine loaded");
   function initialise() {
-    const required = ["tierCards","sumTier","sumTierSub","sumPool","sumAvg","sumRange","slotLabel","slotSlider","readoutBand","readoutKeys","readoutDeposit","readoutMonthly","readoutTotal","slotTableBody","tableCount","netIncome","rent","depositReady","netIncomeVal","rentVal","depositVal","fitPill","fitSummary","fitDetail","applyFilter"];
+    const required = ["tierCards","sumTier","sumTierSub","sumPool","sumAvg","sumRange","slotLabel","slotSlider","readoutBand","readoutKeys","readoutDeposit","readoutMonthly","readoutTotal","slotTableBody","tableCount","netIncome","rent","netIncomeVal","rentVal","fitDepositRequired","fitPill","fitSummary","fitDetail","applyFilter"];
     const missing = required.filter(id => !document.getElementById(id));
     if (missing.length) {
       console.error("[Thrifty] slot engine stopped; missing elements:", missing);
@@ -19,11 +19,11 @@
       
       const TIERS = {
         "150000": { name:"£150k Tier", sub:"£150,000 property value · 100 members · 100 months", target:150000, pool:15000000,
-          slot1:{deposit:30000,monthly:1875}, slot50:{deposit:18864,monthly:1318}, slot100:{deposit:7500,monthly:750} },
+          slot1:{deposit:37500,monthly:1800}, slot50:{deposit:26364,monthly:1243}, slot100:{deposit:15000,monthly:675} },
         "200000": { name:"£200k Tier", sub:"£200,000 property value · 100 members · 100 months", target:200000, pool:20000000,
-          slot1:{deposit:40000,monthly:2500}, slot50:{deposit:25152,monthly:1758}, slot100:{deposit:10000,monthly:1000} },
+          slot1:{deposit:50000,monthly:2400}, slot50:{deposit:35152,monthly:1658}, slot100:{deposit:20000,monthly:900} },
         "250000": { name:"£250k Tier", sub:"£250,000 property value · 100 members · 100 months", target:250000, pool:25000000,
-          slot1:{deposit:50000,monthly:3350}, slot50:{deposit:32677,monthly:2187}, slot100:{deposit:15000,monthly:1000} }
+          slot1:{deposit:62500,monthly:3000}, slot50:{deposit:43940,monthly:2072}, slot100:{deposit:25000,monthly:1125} }
       };
       
       const BANDS = [
@@ -218,35 +218,31 @@
       function updateFit() {
         const netIncome = Number(document.getElementById("netIncome").value);
         const rent = Number(document.getElementById("rent").value);
-        const depositReady = Number(document.getElementById("depositReady").value);
         document.getElementById("netIncomeVal").textContent = gbp(netIncome) + "/mo";
         document.getElementById("rentVal").textContent = gbp(rent) + "/mo";
-        document.getElementById("depositVal").textContent = gbp(depositReady);
-
         const slot = buildSlots(state.tier)[state.slot - 1];
         const disposable = state.slot === 1 ? netIncome : netIncome - rent;
-        const requiredDisposable = slot.monthly * 2;
-        const depositShortfall = Math.max(0, slot.deposit - depositReady);
+        const requiredDisposable = slot.monthly + 1000;
         const incomeShortfall = Math.max(0, requiredDisposable - disposable);
-        const eligible = depositShortfall === 0 && incomeShortfall === 0;
+        const eligible = incomeShortfall === 0;
         const pill = document.getElementById("fitPill");
         pill.textContent = eligible ? "Eligible for this slot" : "Not eligible for this slot";
         pill.className = "band-pill " + (eligible ? "band-top" : "band-entry");
         document.getElementById("fitSlot").textContent = "Slot " + slot.slot + " · " + gbp(Number(state.tier)) + " tier";
+        document.getElementById("fitDepositRequired").textContent = gbp(slot.deposit);
         document.getElementById("fitDepositRequired").textContent = gbp(slot.deposit);
         document.getElementById("fitMonthlyRequired").textContent = gbp(slot.monthly) + "/mo";
         document.getElementById("fitDisposable").textContent = gbp(disposable) + "/mo";
         document.getElementById("fitRequiredIncome").textContent = gbp(requiredDisposable) + "/mo";
         const summary = document.getElementById("fitSummary");
         const issues = [];
-        if (depositShortfall > 0) issues.push("Your available deposit is " + gbp(depositShortfall) + " below this slot's requirement.");
-        if (incomeShortfall > 0) issues.push("Your disposable income is " + gbp(incomeShortfall) + "/mo below the 2× requirement.");
+        if (incomeShortfall > 0) issues.push("Your disposable income is " + gbp(incomeShortfall) + "/mo below the monthly contribution + £1,000 requirement.");
         summary.textContent = eligible
-          ? "You meet both checks for the selected slot, based on the figures entered."
+          ? "Your disposable income meets the selected slot's monthly contribution plus £1,000 living buffer, based on the figures entered."
           : issues.join(" ");
         document.getElementById("fitDetail").textContent = state.slot === 1
           ? "Slot 1 delivers the scheduled payout in Month 1, so current rent is not subtracted. This is an initial eligibility check, not final approval."
-          : "Slot " + state.slot + " is a waiting-period slot. Current rent is subtracted from take-home pay before checking that disposable income is at least twice the monthly contribution. This is an initial eligibility check, not final approval.";
+          : "Slot " + state.slot + " is a waiting-period slot. Current rent is subtracted from take-home pay before checking that disposable income covers the monthly contribution plus a £1,000 living buffer. This is an initial eligibility check, not final approval.";
         document.getElementById("applyFilter").disabled = !eligible;
         document.getElementById("applyFilter").setAttribute("aria-disabled", eligible ? "false" : "true");
       }
@@ -264,7 +260,6 @@
       document.getElementById("slotSlider").addEventListener("input", e => setSlot(+e.target.value));
       document.getElementById("netIncome").addEventListener("input", updateFit);
       document.getElementById("rent").addEventListener("input", updateFit);
-      document.getElementById("depositReady").addEventListener("input", updateFit);
       document.getElementById("applyFilter").addEventListener("click", () => {
         const button = document.getElementById("applyFilter");
         if (button.disabled) return;
