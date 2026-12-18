@@ -35,8 +35,8 @@ END $$;
 ALTER TABLE applications ALTER COLUMN available_deposit DROP NOT NULL;
 SELECT tier,count(*) AS slot_count,sum(deposit_amount) AS total_deposits,
        sum(monthly_amount) AS monthly_contribution_pool,
-       sum(deposit_amount)+100*sum(monthly_amount) AS 100_month_total,
-       max(tier)*100 AS 100_property_target,
+       sum(deposit_amount)+100*sum(monthly_amount) AS "100_month_total",
+       max(tier)*100 AS "100_property_target",
        (sum(deposit_amount)+100*sum(monthly_amount))-max(tier)*100 AS difference
 FROM slots WHERE cohort_number=1 GROUP BY tier ORDER BY tier;
 COMMIT;
