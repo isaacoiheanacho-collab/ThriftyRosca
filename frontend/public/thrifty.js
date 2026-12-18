@@ -232,7 +232,7 @@
         const pill = document.getElementById("fitPill");
         pill.textContent = eligible ? "Eligible for this slot" : "Not eligible for this slot";
         pill.className = "band-pill " + (eligible ? "band-top" : "band-entry");
-        document.getElementById("fitSlot").textContent = "Slot " + slot.slot + " · " + state.tier.replace(/(\\d{3})000$/, "$1k") + " tier";
+        document.getElementById("fitSlot").textContent = "Slot " + slot.slot + " · " + gbp(Number(state.tier)) + " tier";
         document.getElementById("fitDepositRequired").textContent = gbp(slot.deposit);
         document.getElementById("fitMonthlyRequired").textContent = gbp(slot.monthly) + "/mo";
         document.getElementById("fitDisposable").textContent = gbp(disposable) + "/mo";
