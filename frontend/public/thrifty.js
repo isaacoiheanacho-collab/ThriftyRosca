@@ -190,6 +190,7 @@
         state.slot = clamp(n, 1, 100);
         renderReadout();
         renderTable();
+        updateFit();
       }
       
       function setTier(key) {
@@ -213,58 +214,43 @@
         renderTable();
       }
       
-      /* ---------- fit checker ---------- */
+      /* ---------- selected-slot eligibility ---------- */
       function updateFit() {
-        const netIncome = +document.getElementById("netIncome").value;
-        const rent = +document.getElementById("rent").value;
-        const depositReady = +document.getElementById("depositReady").value;
-      
+        const netIncome = Number(document.getElementById("netIncome").value);
+        const rent = Number(document.getElementById("rent").value);
+        const depositReady = Number(document.getElementById("depositReady").value);
         document.getElementById("netIncomeVal").textContent = gbp(netIncome) + "/mo";
         document.getElementById("rentVal").textContent = gbp(rent) + "/mo";
         document.getElementById("depositVal").textContent = gbp(depositReady);
-      
-        const slots = buildSlots(state.tier);
-        // Supplied specification's illustrative monthly take-home benchmarks.
-        const bands = [
-          { key:"top", title:"Top Band (1–30)", pill:"band-top", minIncome:3627, minSlot:1, maxSlot:30 },
-          { key:"middle", title:"Middle Band (31–70)", pill:"band-mid", minIncome:2748, minSlot:31, maxSlot:70 },
-          { key:"entry", title:"Entry / Rent-Squeezed Band (71–100)", pill:"band-entry", minIncome:2129, minSlot:71, maxSlot:100 }
-        ];
-        const band = netIncome >= bands[0].minIncome ? bands[0]
-          : netIncome >= bands[1].minIncome ? bands[1]
-          : netIncome >= bands[2].minIncome ? bands[2] : null;
-      
+
+        const slot = buildSlots(state.tier)[state.slot - 1];
+        const disposable = state.slot === 1 ? netIncome : netIncome - rent;
+        const requiredDisposable = slot.monthly * 2;
+        const depositShortfall = Math.max(0, slot.deposit - depositReady);
+        const incomeShortfall = Math.max(0, requiredDisposable - disposable);
+        const eligible = depositShortfall === 0 && incomeShortfall === 0;
         const pill = document.getElementById("fitPill");
+        pill.textContent = eligible ? "Eligible for this slot" : "Not eligible for this slot";
+        pill.className = "band-pill " + (eligible ? "band-top" : "band-entry");
+        document.getElementById("fitSlot").textContent = "Slot " + slot.slot + " · " + state.tier.replace(/(\\d{3})000$/, "$1k") + " tier";
+        document.getElementById("fitDepositRequired").textContent = gbp(slot.deposit);
+        document.getElementById("fitMonthlyRequired").textContent = gbp(slot.monthly) + "/mo";
+        document.getElementById("fitDisposable").textContent = gbp(disposable) + "/mo";
+        document.getElementById("fitRequiredIncome").textContent = gbp(requiredDisposable) + "/mo";
         const summary = document.getElementById("fitSummary");
-        const detail = document.getElementById("fitDetail");
-      
-        if (!band) {
-          state.recommended = "entry";
-          pill.textContent = "Below illustrative income benchmarks";
-          pill.className = "band-pill band-entry";
-          summary.textContent = "The supplied income benchmarks begin at approximately £2,129 monthly take-home pay.";
-          detail.textContent = "This does not automatically exclude you. It means the supplied salary-band guide does not establish a fit; your full income, rent, commitments and deposit need individual assessment.";
-          return;
-        }
-      
-        const bandSlots = slots.slice(band.minSlot - 1, band.maxSlot);
-        const minDeposit = Math.min(...bandSlots.map(x => x.deposit));
-        const maxDeposit = Math.max(...bandSlots.map(x => x.deposit));
-        const minMonthly = Math.min(...bandSlots.map(x => x.monthly));
-        const maxMonthly = Math.max(...bandSlots.map(x => x.monthly));
-        const depositFits = depositReady >= minDeposit;
-        const maxHousingOutflow = rent + maxMonthly;
-        const outflowShare = netIncome > 0 ? Math.round((maxHousingOutflow / netIncome) * 100) : 0;
-      
-        state.recommended = band.key;
-        pill.textContent = band.title;
-        pill.className = "band-pill " + band.pill;
-        summary.textContent = `Indicative contribution range: ${gbp(minMonthly)}–${gbp(maxMonthly)}/mo; deposit range: ${gbp(minDeposit)}–${gbp(maxDeposit)}.`;
-      
-        detail.textContent =
-          `${depositFits ? "Your available deposit covers the lowest deposit in this band." : "Your available deposit is below the lowest deposit in this band."} At the highest monthly contribution in this band, adding your current rent gives ${gbp(maxHousingOutflow)}/mo, around ${outflowShare}% of your take-home pay. These are indicative comparisons, not an approval: verified income, rent and other financial commitments must be assessed before a slot is approved.`;
+        const issues = [];
+        if (depositShortfall > 0) issues.push("Your available deposit is " + gbp(depositShortfall) + " below this slot's requirement.");
+        if (incomeShortfall > 0) issues.push("Your disposable income is " + gbp(incomeShortfall) + "/mo below the 2× requirement.");
+        summary.textContent = eligible
+          ? "You meet both checks for the selected slot, based on the figures entered."
+          : issues.join(" ");
+        document.getElementById("fitDetail").textContent = state.slot === 1
+          ? "Slot 1 delivers the scheduled payout in Month 1, so current rent is not subtracted. This is an initial eligibility check, not final approval."
+          : "Slot " + state.slot + " is a waiting-period slot. Current rent is subtracted from take-home pay before checking that disposable income is at least twice the monthly contribution. This is an initial eligibility check, not final approval.";
+        document.getElementById("applyFilter").disabled = !eligible;
+        document.getElementById("applyFilter").setAttribute("aria-disabled", eligible ? "false" : "true");
       }
-      
+
       /* ---------- wiring ---------- */
       document.querySelectorAll(".tier-tab").forEach(t => {
         t.addEventListener("click", () => setTier(t.getAttribute("data-tier")));
@@ -279,7 +265,11 @@
       document.getElementById("netIncome").addEventListener("input", updateFit);
       document.getElementById("rent").addEventListener("input", updateFit);
       document.getElementById("depositReady").addEventListener("input", updateFit);
-      document.getElementById("applyFilter").addEventListener("click", () => setFilter(state.recommended));
+      document.getElementById("applyFilter").addEventListener("click", () => {
+        const button = document.getElementById("applyFilter");
+        if (button.disabled) return;
+        window.location.href = "/apply.html?tier=" + encodeURIComponent(state.tier) + "&slot=" + encodeURIComponent(state.slot);
+      });
       
       /* ---------- init ---------- */
       renderTierCards();
