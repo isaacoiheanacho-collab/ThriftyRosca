@@ -1,9 +1,9 @@
 const {pool}=require("../lib/db");const {head,remove}=require("../lib/storage");const {send,method,originOk}=require("../lib/http");
 const DOCS=["photo_id","proof_address","income_evidence","deposit_evidence","surety_status"];
 function clean(v,max=180){return typeof v==="string"?v.trim().slice(0,max):"";}
-module.exports=async(req,res)=>{if(!method(req,res,["POST"]))return;if(!originOk(req))return send(res,403,{error:"Request origin not allowed."});const b=req.body||{};const tier=Number(b.tier),income=Number(b.net_monthly_income),rent=Number(b.current_rent),deposit=Number(b.available_deposit);
+module.exports=async(req,res)=>{if(!method(req,res,["POST"]))return;if(!originOk(req))return send(res,403,{error:"Request origin not allowed."});const b=req.body||{};const tier=Number(b.tier),income=Number(b.net_monthly_income),rent=Number(b.current_rent);
 const required=["first_name","last_name","email","phone","address_line1","city","postcode"];
-if(!required.every(k=>clean(b[k]))||!/^\\S+@\\S+\\.\\S+$/.test(clean(b.email,254))||!/[0-9]/.test(clean(b.phone,30))||![150000,200000,250000].includes(tier)||![income,rent,deposit].every(n=>Number.isSafeInteger(n)&&n>=0))return send(res,400,{error:"Please complete all required details and affordability figures."});
+if(!required.every(k=>clean(b[k]))||!/^\\S+@\\S+\\.\\S+$/.test(clean(b.email,254))||!/[0-9]/.test(clean(b.phone,30))||![150000,200000,250000].includes(tier)||![income,rent].every(n=>Number.isSafeInteger(n)&&n>=0))return send(res,400,{error:"Please complete all required details and affordability figures."});
 const declarations=b.declarations||{};if(declarations.company!==true||declarations.lock!==true||declarations.formation!==true||declarations.reservation_fee!==true||declarations.gdpr!==true)return send(res,400,{error:"All required declarations and privacy consent must be accepted before submission."});
 const docs=Array.isArray(b.documents)?b.documents:[];if(docs.length<3||docs.length>10||docs.some(d=>!DOCS.includes(d.doc_type)||typeof d.key!=="string"||!/^applications\\/[a-f0-9-]+\\/[a-f0-9-]+\\.(pdf|jpg|png)$/.test(d.key)||typeof d.filename!=="string"||!["application/pdf","image/jpeg","image/png"].includes(d.mime_type)||!Number.isInteger(d.size_bytes)||d.size_bytes<1||d.size_bytes>5242880))return send(res,400,{error:"Upload the required supporting documents using the secure upload step."});
 const requestedSlot=Number(b.selected_slot_id);if(!Number.isSafeInteger(requestedSlot))return send(res,400,{error:"Please select an available slot."});
@@ -14,13 +14,12 @@ const slotResult=await client.query("SELECT id,slot_number,band,deposit_amount,m
 if(!slotResult.rowCount){await client.query("ROLLBACK");return send(res,409,{error:"That slot is no longer available. Please refresh the slot list."});}
 const slot=slotResult.rows[0];
 const disposable=slot.slot_number===1?income:income-rent;
-const requiredDisposable=Number(slot.monthly_amount)*2;
-const depositShortfall=Math.max(0,Number(slot.deposit_amount)-deposit);
+const requiredDisposable=Number(slot.monthly_amount)+1000;
 const incomeShortfall=Math.max(0,requiredDisposable-disposable);
-if(depositShortfall>0||incomeShortfall>0){await client.query("ROLLBACK");return send(res,422,{error:"You do not meet this slot's eligibility checks.",eligibility:{eligible:false,slot_number:slot.slot_number,required_deposit:Number(slot.deposit_amount),available_deposit:deposit,deposit_shortfall:depositShortfall,disposable_income:disposable,required_disposable_income:requiredDisposable,monthly_income_shortfall:incomeShortfall,rent_applied:slot.slot_number!==1}});}
+if(incomeShortfall>0){await client.query("ROLLBACK");return send(res,422,{error:"You do not meet this slot's affordability requirement.",eligibility:{eligible:false,slot_number:slot.slot_number,required_deposit:Number(slot.deposit_amount),disposable_income:disposable,required_disposable_income:requiredDisposable,living_buffer:1000,monthly_income_shortfall:incomeShortfall,rent_applied:slot.slot_number!==1}});}
 const a=await client.query(`INSERT INTO applications(first_name,last_name,date_of_birth,email,phone,address_line1,address_line2,city,postcode,tier,net_monthly_income,current_rent,available_deposit,calculated_band,selected_slot_id,assigned_admin_id,declaration_company,declaration_lock,declaration_formation,declaration_reservation_fee,gdpr_consent)
-VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,NULL,$16,$17,$18,$19,$20) RETURNING id,application_number,fcfs_timestamp,status`,
-[clean(b.first_name),clean(b.last_name),b.date_of_birth||null,clean(b.email,254).toLowerCase(),clean(b.phone,30),clean(b.address_line1),clean(b.address_line2),clean(b.city),clean(b.postcode,20),tier,income,rent,deposit,slot.band,slot.id,true,true,true,true,true]);
+VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NULL,$13,$14,NULL,$15,$16,$17,$18,$19) RETURNING id,application_number,fcfs_timestamp,status`,
+[clean(b.first_name),clean(b.last_name),b.date_of_birth||null,clean(b.email,254).toLowerCase(),clean(b.phone,30),clean(b.address_line1),clean(b.address_line2),clean(b.city),clean(b.postcode,20),tier,income,rent,slot.band,slot.id,true,true,true,true,true]);
 const batch=Math.floor((Number(a.rows[0].application_number)-1)/1000)+1;
 const admin=await client.query("SELECT id,email FROM admin_users WHERE role='admin' AND active=true AND batch_index=$1 FOR UPDATE",[batch]);
 if(admin.rowCount){const load=await client.query("SELECT count(*)::integer AS n FROM applications WHERE assigned_admin_id=$1",[admin.rows[0].id]);if(load.rows[0].n<1000)await client.query("UPDATE applications SET assigned_admin_id=$1 WHERE id=$2",[admin.rows[0].id,a.rows[0].id]);else admin.rows.length=0;}
