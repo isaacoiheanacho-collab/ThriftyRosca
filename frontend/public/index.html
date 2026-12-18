@@ -774,11 +774,10 @@ input[type="range"]::-moz-range-thumb{
 
             <div class="field">
               <div class="field-head">
-                <label for="depositReady">Available upfront deposit</label>
-                <span class="val" id="depositVal">£25,000</span>
+                <label>Required upfront deposit</label>
+                <span class="val" id="fitDepositRequired">—</span>
               </div>
-              <input id="depositReady" type="range" min="5000" max="75000" step="2500" value="25000" />
-              <div class="field-scale"><span>£5,000</span><span>£40,000</span><span>£75,000</span></div>
+              <p class="field-help">Set by the selected slot; no separate deposit slider is used.</p>
             </div>
 
             <div class="fit-result">
@@ -792,7 +791,7 @@ input[type="range"]::-moz-range-thumb{
               <div class="field-scale"><span>Required upfront deposit</span><strong id="fitDepositRequired">—</strong></div>
               <div class="field-scale"><span>Required monthly contribution</span><strong id="fitMonthlyRequired">—</strong></div>
               <div class="field-scale"><span>Your disposable income</span><strong id="fitDisposable">—</strong></div>
-              <div class="field-scale"><span>Required disposable income (2×)</span><strong id="fitRequiredIncome">—</strong></div>
+              <div class="field-scale"><span>Required disposable income (Monthly + £1,000 living buffer)</span><strong id="fitRequiredIncome">—</strong></div>
               <button class="btn btn-forest fit-apply" id="applyFilter">Continue with this slot</button>
             </div>
           </div>
