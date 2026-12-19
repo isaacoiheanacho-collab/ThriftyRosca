@@ -72,6 +72,25 @@ BEGIN
   IF (SELECT count(*) FROM slots WHERE cohort_number=1 AND tier IN (150000,200000,250000))<>300 THEN
     RAISE EXCEPTION 'Expected exactly 300 Cohort 1 slots';
   END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM slots WHERE cohort_number=1 AND tier IN (150000,200000,250000)
+    GROUP BY tier HAVING count(*) FILTER (WHERE delivery_month=1)<>18
+  ) THEN
+    RAISE EXCEPTION 'Month 1 must deliver exactly 18 slots in every tier';
+  END IF;
+
+  IF EXISTS (
+    SELECT 1 FROM (SELECT tier, sum(deposit_amount)::bigint AS deposits,
+      sum(monthly_amount)::bigint AS pool,
+      sum(deposit_amount)::bigint+100*sum(monthly_amount)::bigint-100*tier AS surplus
+      FROM slots WHERE cohort_number=1 AND tier IN (150000,200000,250000) GROUP BY tier) v
+    WHERE (tier=150000 AND (deposits<>2625071 OR pool<>123792 OR surplus<>4271))
+       OR (tier=200000 AND (deposits<>3500081 OR pool<>165072 OR surplus<>7281))
+       OR (tier=250000 AND (deposits<>4375076 OR pool<>206309 OR surplus<>5976))
+  ) THEN
+    RAISE EXCEPTION 'Internal funding totals do not match verified tier targets';
+  END IF;
 END $$;
 
 COMMIT;
