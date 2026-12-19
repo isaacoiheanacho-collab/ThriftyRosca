@@ -517,6 +517,7 @@ input[type="range"]::-moz-range-thumb{
       <a href="#deposits">Deposits &amp; Escrow</a>
     <a href="#explorer">100-Slot Explorer</a>
     <a href="#rules">Allocation Rules</a>
+    <a href="/payout-schedule.html">Payout Schedule</a>
     <a href="#faq">FAQ</a>
     <a href="/survey">Model Survey</a>
   </nav>
@@ -534,7 +535,7 @@ input[type="range"]::-moz-range-thumb{
         <span class="eyebrow">100-Member UK Pooled Homeownership Association</span>
         <h1>Own your UK home in <em>100 months.</em><br/>0% interest. Zero bank debt.</h1>
         <p class="hero-lede">
-          Thrifty Rosca organises <strong>100 UK buyers</strong> into <strong>100-month cohorts</strong> where one member receives a payout for property purchase each month until all 100 members hold <strong>sole ownership</strong>. Early slots require higher upfront deposits and monthly contributions, but members receive their contribution payout sooner to purchase a property and stop paying rent. Later slots require lower upfront deposits and monthly contributions, but members wait longer and continue paying rent until their property is acquired.
+          Thrifty Rosca organises <strong>100 UK buyers</strong> into <strong>100-month cohorts</strong> where 18 members receive equalised Month 1 property-purchase payouts, followed by rolling running-balance payouts with periodic accumulation months, until all 100 members hold <strong>sole ownership</strong>. Early slots require higher upfront deposits and monthly contributions, but members receive their contribution payout sooner to purchase a property and stop paying rent. Later slots require lower upfront deposits and monthly contributions, but members wait longer and continue paying rent until their property is acquired.
         </p>
         <div class="hero-actions">
           <a href="/apply.html" class="btn btn-light">Apply Now <span class="btn-arrow">→</span></a>
@@ -645,7 +646,7 @@ input[type="range"]::-moz-range-thumb{
       <div>
         <span class="section-kicker">Cohort Tiers</span>
         <h2 class="section-title">Choose a <em>£150k, £200k,</em> or <em>£250k</em> cohort</h2>
-        <p class="section-sub">Every tier has 100 members, runs for 100 months at 0% interest, and delivers sole ownership. Below each tier are the exact figures for Slot 1, Slot 50 and Slot 100.</p>
+        <p class="section-sub">Every tier has 100 members, runs for 100 months at 0% interest, and delivers sole ownership. Eighteen equalised Month 1 Band properties are followed by rolling payouts and periodic accumulation months. Slots 1–18 share equalised Month 1 terms. Slots 19–100 follow the rolling delivery schedule, with the actual delivery month shown in the Explorer.</p>
       </div>
     </div>
     <div class="tier-grid" id="tierCards"><!-- populated by JS --></div>
@@ -780,7 +781,7 @@ input[type="range"]::-moz-range-thumb{
                 <span id="fitPill" class="band-pill band-mid">Checking…</span>
               </div>
               <p class="fit-summary" id="fitSummary">Select a slot in the Explorer to see its requirements.</p>
-              <p class="fit-detail" id="fitDetail">Slot 1: rent is not subtracted because the scheduled payout is in Month 1. Slots 2–100: current rent is included while waiting for the payout.</p>
+              <p class="fit-detail" id="fitDetail">Month 1 Band (Slots 1–18): rent is not subtracted. Slots 19–100: current rent is subtracted while waiting for their running-balance delivery month.</p>
               <div class="field-scale" style="margin-top:12px"><span>Selected slot</span><strong id="fitSlot">Slot 1</strong></div>
               <div class="field-scale"><span>Required upfront deposit</span><strong id="fitDepositRequired">—</strong></div>
               <div class="field-scale"><span>Required monthly contribution</span><strong id="fitMonthlyRequired">—</strong></div>
@@ -823,7 +824,7 @@ input[type="range"]::-moz-range-thumb{
           <tr>
             <th scope="row">Wait to Occupy / Possess Property</th>
             <td>Illustratively 0–3 months after mortgage approval to complete the purchase and take possession, subject to conveyancing.</td>
-            <td>Slot #1: Month 1 (about 0.08 years). Slot #50: Month 50 (about 4.17 years). Slot #100: Month 100 (about 8.33 years). The slot month is when the member is scheduled to receive the property-purchase payout; occupation follows completion.</td>
+            <td>Slots 1–18: Month 1. Slots 19–100: delivery follows the tier-specific running-balance schedule and may include accumulation (pause) months. See the Payout Schedule for each slot’s actual delivery month.</td>
           </tr>
           <tr>
             <th scope="row">Time to Pay Off Property</th>
@@ -834,24 +835,24 @@ input[type="range"]::-moz-range-thumb{
             <th scope="row">£150k Property — Total Outlay</th>
             <td>~£275,100, including approximately £125,100 interest.</td>
             <td>
-              <div class="mortgage-slot-cost"><strong>Slot #1: £219,000</strong><span>£30,000 deposit + (£1,875 × 100 = £187,500) contributions + £1,500 service fee. No waiting-period rent included.</span></div>
-              <div class="mortgage-slot-cost"><strong>Slot #100: ~£164,000</strong><span>£7,500 deposit + (£750 × 100 = £75,000) contributions + £1,500 service fee + (£800 × 100 = £80,000) illustrative rent while waiting.</span></div>
+              <div class="mortgage-slot-cost"><strong>Month 1 Band (Slots 1–18): £207,969</strong><span>£35,569 deposit + (£1,704 × 100 = £170,400) contributions + £1,500 service fee. No waiting-period rent deducted.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£83,250</strong><span>£15,000 deposit + (£675 × 100 = £67,500) contributions + £1,500 service fee. Add illustrative rent for the actual waiting period, subject to the delivery schedule.</span></div>
             </td>
           </tr>
           <tr>
             <th scope="row">£200k Property — Total Outlay</th>
             <td>~£366,800, including approximately £166,800 interest.</td>
             <td>
-              <div class="mortgage-slot-cost"><strong>Slot #1: £292,000</strong><span>£40,000 deposit + (£2,500 × 100 = £250,000) contributions + £2,000 service fee. No waiting-period rent included.</span></div>
-              <div class="mortgage-slot-cost"><strong>Slot #100: ~£217,000</strong><span>£10,000 deposit + (£1,000 × 100 = £100,000) contributions + £2,000 service fee + (£1,050 × 100 = £105,000) illustrative rent while waiting.</span></div>
+              <div class="mortgage-slot-cost"><strong>Month 1 Band (Slots 1–18): £276,625</strong><span>£47,425 deposit + (£2,272 × 100 = £227,200) contributions + £2,000 service fee. No waiting-period rent deducted.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£110,000</strong><span>£20,000 deposit + (£900 × 100 = £90,000) contributions + £2,000 service fee. Add illustrative rent for the actual waiting period, subject to the delivery schedule.</span></div>
             </td>
           </tr>
           <tr>
             <th scope="row">£250k Property — Total Outlay</th>
             <td>~£458,500, including approximately £208,500 interest.</td>
             <td>
-              <div class="mortgage-slot-cost"><strong>Slot #1: £387,500</strong><span>£50,000 deposit + (£3,350 × 100 = £335,000) contributions + £2,500 service fee. No waiting-period rent included.</span></div>
-              <div class="mortgage-slot-cost"><strong>Slot #100: ~£227,500</strong><span>£15,000 deposit + (£1,000 × 100 = £100,000) contributions + £2,500 service fee + (£1,100 × 100 = £110,000) illustrative rent while waiting.</span></div>
+              <div class="mortgage-slot-cost"><strong>Month 1 Band (Slots 1–18): £345,781</strong><span>£59,281 deposit + (£2,840 × 100 = £284,000) contributions + £2,500 service fee. No waiting-period rent deducted.</span></div>
+              <div class="mortgage-slot-cost"><strong>Slot #100: ~£140,625</strong><span>£25,000 deposit + (£1,125 × 100 = £112,500) contributions + £2,500 service fee. Add illustrative rent for the actual waiting period, subject to the delivery schedule.</span></div>
             </td>
           </tr>
         </tbody>
@@ -886,7 +887,7 @@ input[type="range"]::-moz-range-thumb{
           <span class="rule-num">02</span>
           <div>
             <h3>Wider steps between slots</h3>
-            <p>Thrifty uses wider steps across the 100-slot ladder so waiting longer brings a clear, meaningful cost drop in both upfront deposit and monthly payment while offsetting rent paid during the wait. In the £200k Tier, Slot 1 requires £40,000 + £2,500/mo (£290,000 total), whereas Slot 100 requires £10,000 + £1,000/mo (£110,000 total).</p>
+            <p>Thrifty uses wider steps across the 100-slot ladder so waiting longer brings a clear, meaningful cost drop in both upfront deposit and monthly payment while offsetting rent paid during the wait. In the £200k Tier, Month 1 Band Slots 1–18 share equalised terms. Slots 19–100 use the stepped taper, with delivery timing determined by the running-balance schedule.</p>
           </div>
         </div>
         <div class="rule">
@@ -900,7 +901,7 @@ input[type="range"]::-moz-range-thumb{
           <span class="rule-num">04</span>
           <div>
             <h3>Sole ownership guarantee</h3>
-            <p>Every slot corresponds to 100% individual ownership of one property — no co-buying and no shared slots. When your slot month arrives, your home is acquired for your sole ownership while contributions continue through Month 100 at 0% interest.</p>
+            <p>Every slot corresponds to 100% individual ownership of one property — no co-buying and no shared slots. When your scheduled delivery month arrives, your home is acquired for your sole ownership while contributions continue through Month 100 at 0% interest.</p>
           </div>
         </div>
       </div>
