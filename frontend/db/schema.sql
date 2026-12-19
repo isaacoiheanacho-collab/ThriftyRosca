@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS slots (
   deposit_amount integer NOT NULL CHECK (deposit_amount >= 0),
   monthly_amount integer NOT NULL CHECK (monthly_amount >= 0),
   total_amount bigint NOT NULL CHECK (total_amount >= 0),
+  delivery_month integer CHECK (delivery_month IS NULL OR delivery_month BETWEEN 1 AND 100),
   status text NOT NULL DEFAULT 'available' CHECK (status IN ('available','pending_review','reserved','locked')),
   created_at timestamptz NOT NULL DEFAULT now(),
   UNIQUE(cohort_number,tier,slot_number)
