@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Payout Schedule | Thrifty ROSCA</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@500;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--ink:#172b24;--green:#17392e;--green2:#244b3d;--cream:#f4f2eb;--paper:#fbfaf6;--muted:#737b73;--line:#d9ddd5;--gold:#c6a76a;--amber:#a66b12;--amberbg:#fff2d9}
+*{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font:14px "DM Sans",Arial,sans-serif}a{color:inherit;text-decoration:none}.site-header{height:80px;padding:0 6.5%;display:flex;align-items:center;justify-content:space-between;background:rgba(251,250,246,.96);border-bottom:1px solid var(--line)}.brand{display:flex;align-items:center;gap:11px}.brand-mark{width:38px;height:38px;display:grid;place-items:center;border-radius:50%;background:var(--green);color:white;font:800 20px Manrope}.brand-copy{display:flex;flex-direction:column;letter-spacing:.13em}.brand-copy strong{font:800 13px Manrope}.brand-copy small{font-size:8px;color:var(--muted);letter-spacing:.2em}.main-nav{display:flex;gap:25px;font-size:12px;color:#526057}.wrap{max-width:1100px;margin:0 auto;padding:0 24px}.hero{background:linear-gradient(160deg,var(--green),#132e25);color:#f7f5ed;padding:65px 0}.eyebrow{font-size:9px;letter-spacing:.19em;color:#c8d1c7;text-transform:uppercase}.hero h1{font:700 clamp(34px,5vw,52px)/1.1 Manrope;letter-spacing:-.05em;margin:18px 0}.hero p{max-width:720px;color:#d0d9d1;line-height:1.8}.summary{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-top:28px}.summary article{padding:17px;border:1px solid rgba(255,255,255,.18);border-radius:12px;background:rgba(255,255,255,.05)}.summary strong{display:block;font:700 13px Manrope;margin-bottom:6px}.summary span{font-size:12px;color:#d0d9d1;line-height:1.6}.section{padding:55px 0}.controls{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:14px}.group{display:flex;gap:7px;flex-wrap:wrap}.pill{border:1px solid var(--line);border-radius:30px;padding:10px 15px;background:white;font:700 11px "DM Sans";cursor:pointer}.pill.active{background:var(--green);border-color:var(--green);color:white}.hint{font-size:11px;color:var(--muted);margin:12px 0 18px}.table-wrap{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:white}.schedule{width:100%;border-collapse:collapse;text-align:left}.schedule th{background:var(--green);color:white;padding:15px 18px;font:700 11px Manrope}.schedule td{padding:14px 18px;border-bottom:1px solid var(--line);font-size:12px}.schedule tr:last-child td{border-bottom:0}.schedule tr.pause{background:var(--amberbg)}.schedule tr.pause td:last-child{color:var(--amber);font-weight:700}.schedule tr.band td:last-child{color:var(--green);font-weight:700}.footer{border-top:1px solid var(--line);padding:24px 0;color:var(--muted);font-size:11px}.footer a{color:var(--green);font-weight:700}@media(max-width:760px){.site-header{height:70px}.main-nav{display:none}.summary{grid-template-columns:1fr}.schedule th,.schedule td{padding:12px 10px}.section{padding:38px 0}}
+</style></head>
+<body>
+<header class="site-header"><a class="brand" href="/"><span class="brand-mark">T</span><span class="brand-copy"><strong>THRIFTY ROSCA</strong><small>PROPERTY-FOCUSED ROSCA</small></span></a><nav class="main-nav"><a href="/#model">The Model</a><a href="/#explorer">100-Slot Explorer</a><a href="/#rules">Allocation Rules</a><a href="/#faq">FAQ</a></nav></header>
+<section class="hero"><div class="wrap"><span class="eyebrow">Cohort delivery timeline</span><h1>Payout Schedule</h1><p>Slots 1–18 form the equalised Month 1 Band. Slots 19–100 are delivered in slot order when the cohort's running balance reaches the property tier value. Some months are accumulation months with no scheduled key delivery.</p><div class="summary"><article><strong>Month 1 Band</strong><span>Slots 1–18 · Keys in Month 1 · £0 rent deducted for affordability.</span></article><article><strong>Rolling Queue</strong><span>Slots 19–100 · Delivered in order as pooled funds reach the tier value.</span></article><article><strong>Pause Months</strong><span>Accumulation months with no keys delivered, highlighted in amber.</span></article></div></div></section>
+<main class="section"><div class="wrap"><div class="controls"><div class="group" id="tiers"><button class="pill active" data-tier="150000">£150k</button><button class="pill" data-tier="200000">£200k</button><button class="pill" data-tier="250000">£250k</button></div><div class="group" id="filters"><button class="pill active" data-filter="all">All 100 Months</button><button class="pill" data-filter="band">Month 1 Band</button><button class="pill" data-filter="payout">Payout Months</button><button class="pill" data-filter="pause">Pause Months</button></div></div><p class="hint" id="hint">Showing all 100 months · £150,000 tier</p><div class="table-wrap"><table class="schedule"><thead><tr><th>Month</th><th>Slot(s) Receiving Keys</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table></div></div></main>
+<footer class="footer"><div class="wrap">Thrifty Rosca CLG · <a href="/">Return to Thrifty ROSCA</a></div></footer>
+<script>
+(function(){
+const cfg={
+"150000":{price:150000,anchors:[37500,1800,26364,1243,15000,675]},
+"200000":{price:200000,anchors:[50000,2400,35152,1658,20000,900]},
+"250000":{price:250000,anchors:[62500,3000,43940,2072,25000,1125]}
+};
+let tier="150000",filter="all";
+function ceilPound(a,b,offset,den){return Math.ceil((a*den+(b-a)*offset)/den)}
+function schedule(key){
+ const c=cfg[key],raw=[];
+ for(let n=1;n<=100;n++){
+  let d,m;
+  if(n<50){d=ceilPound(c.anchors[0],c.anchors[2],n-1,49);m=ceilPound(c.anchors[1],c.anchors[3],n-1,49)}
+  else{d=ceilPound(c.anchors[2],c.anchors[4],n-50,50);m=ceilPound(c.anchors[3],c.anchors[5],n-50,50)}
+  raw.push({slot:n,deposit:d,monthly:m});
+ }
+ const bd=Math.ceil(raw.slice(0,18).reduce((s,x)=>s+x.deposit,0)/18);
+ const bm=Math.ceil(raw.slice(0,18).reduce((s,x)=>s+x.monthly,0)/18);
+ raw.slice(0,18).forEach(x=>{x.deposit=bd;x.monthly=bm});
+ const deposits=raw.reduce((s,x)=>s+x.deposit,0),pool=raw.reduce((s,x)=>s+x.monthly,0);
+ let balance=deposits,next=1;
+ const months=Array.from({length:100},(_,i)=>({month:i+1,slots:[]}));
+ for(let month=1;month<=100;month++){
+  balance+=pool;
+  while(balance>=c.price&&next<=100){months[month-1].slots.push(next);balance-=c.price;next++}
+ }
+ return months;
+}
+function render(){
+ const data=schedule(tier);
+ const selected=data.filter(m=>filter==="all"||(filter==="band"&&m.month===1)||(filter==="payout"&&m.slots.length)||(filter==="pause"&&!m.slots.length));
+ document.getElementById("hint").textContent="Showing "+selected.length+" month(s) · £"+Number(tier).toLocaleString("en-GB")+" tier";
+ document.getElementById("rows").innerHTML=selected.map(m=>{
+ const pause=!m.slots.length,band=m.month===1;
+ const slots=m.slots.length?m.slots.map(n=>"Slot "+n).join(", "):"—";
+ const status=pause?"Pause Month":band?"Month 1 Band — £0 rent deducted":"Keys Delivered";
+ return '<tr class="'+(pause?"pause":band?"band":"")+'"><td>Month '+m.month+'</td><td>'+slots+'</td><td>'+status+'</td></tr>';
+ }).join("");
+ document.querySelectorAll("[data-tier]").forEach(b=>b.classList.toggle("active",b.dataset.tier===tier));
+ document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter===filter));
+}
+document.querySelectorAll("[data-tier]").forEach(b=>b.addEventListener("click",()=>{tier=b.dataset.tier;render()}));
+document.querySelectorAll("[data-filter]").forEach(b=>b.addEventListener("click",()=>{filter=b.dataset.filter;render()}));
+render();
+})();
+</script></body></html>
