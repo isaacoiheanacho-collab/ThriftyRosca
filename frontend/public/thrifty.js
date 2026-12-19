@@ -48,38 +48,71 @@
         return BANDS.find(b => slot >= b.min && slot <= b.max) || BANDS[0];
       }
       
-      /* Linear interpolation between three anchors: slot1, slot50, slot100.
-         For slot n:
-           if n <= 50: t = (n-1)/49  between slot1 and slot50
-           else:       t = (n-50)/50 between slot50 and slot100
-      */
-      function lerp(a, b, t) { return a + (b - a) * t; }
-      
+      // Exact integer-pence interpolation: ceiling to a whole pound without float drift.
+      function ceilInterpolatedPound(aPounds, bPounds, offset, denominator) {
+        const numerator = aPounds * 100 * denominator +
+          (bPounds - aPounds) * 100 * offset;
+        return Math.ceil(numerator / (denominator * 100));
+      }
+
       function buildSlots(tierKey) {
         const cfg = TIERS[tierKey];
-        const out = [];
+        const raw = [];
         for (let n = 1; n <= 100; n++) {
           let deposit, monthly;
-          if (n === 1) {
-            deposit = cfg.slot1.deposit; monthly = cfg.slot1.monthly;
-          } else if (n === 50) {
-            deposit = cfg.slot50.deposit; monthly = cfg.slot50.monthly;
-          } else if (n === 100) {
-            deposit = cfg.slot100.deposit; monthly = cfg.slot100.monthly;
-          } else if (n < 50) {
-            const t = (n - 1) / 49;
-            deposit = cfg.slot1.deposit + (cfg.slot50.deposit - cfg.slot1.deposit) * t;
-            monthly = cfg.slot1.monthly + (cfg.slot50.monthly - cfg.slot1.monthly) * t;
+          if (n < 50) {
+            deposit = ceilInterpolatedPound(cfg.slot1.deposit, cfg.slot50.deposit, n - 1, 49);
+            monthly = ceilInterpolatedPound(cfg.slot1.monthly, cfg.slot50.monthly, n - 1, 49);
           } else {
-            const t = (n - 50) / 50;
-            deposit = cfg.slot50.deposit + (cfg.slot100.deposit - cfg.slot50.deposit) * t;
-            monthly = cfg.slot50.monthly + (cfg.slot100.monthly - cfg.slot50.monthly) * t;
+            deposit = ceilInterpolatedPound(cfg.slot50.deposit, cfg.slot100.deposit, n - 50, 50);
+            monthly = ceilInterpolatedPound(cfg.slot50.monthly, cfg.slot100.monthly, n - 50, 50);
           }
-          deposit = Math.round(deposit);
-          monthly = Math.round(monthly);
-          out.push({slot:n,band:bandFor(n),deposit,monthly,total:deposit + monthly * 100});
+          raw.push({slot:n, band:bandFor(n), deposit, monthly});
         }
-        return out;
+
+        // Equalise Slots 1–18 using the ceiling of their mean whole-pound values.
+        const bandDeposit = Math.ceil(raw.slice(0,18).reduce((sum,s)=>sum+s.deposit,0) / 18);
+        const bandMonthly = Math.ceil(raw.slice(0,18).reduce((sum,s)=>sum+s.monthly,0) / 18);
+        raw.slice(0,18).forEach(s => { s.deposit = bandDeposit; s.monthly = bandMonthly; });
+
+        // Month 1 starts with all deposits plus the first monthly pool.
+        // Thereafter, carry the remaining balance forward and deliver in slot order.
+        const totalDeposits = raw.reduce((sum,s)=>sum+s.deposit,0);
+        const monthlyPool = raw.reduce((sum,s)=>sum+s.monthly,0);
+        let balance = totalDeposits;
+        let nextSlot = 1;
+        const months = [];
+        for (let month=1; month<=100; month++) {
+          balance += monthlyPool;
+          const delivered = [];
+          while (balance >= cfg.target && nextSlot <= 100) {
+            delivered.push(nextSlot);
+            balance -= cfg.target;
+            nextSlot++;
+          }
+          months.push({month, delivered, isPauseMonth: delivered.length===0});
+        }
+        const deliveryBySlot = new Map();
+        months.forEach(m => m.delivered.forEach(slot => deliveryBySlot.set(slot,m.month)));
+        return raw.map(s => ({
+          ...s,
+          deliveryMonth: deliveryBySlot.get(s.slot) ?? null,
+          isMonth1Band: s.slot <= 18,
+          total: s.deposit + s.monthly * 100
+        }));
+      }
+
+      function buildDeliveryMonths(tierKey) {
+        const slots = buildSlots(tierKey);
+        const months = Array.from({length:100},(_,i)=>({month:i+1,slots:[],isPauseMonth:true}));
+        slots.forEach(s => {
+          if (s.deliveryMonth) {
+            const m=months[s.deliveryMonth-1];
+            m.slots.push(s.slot);
+            m.isPauseMonth=false;
+          }
+        });
+        return months;
       }
       
       /* ---------- render: tier cards ---------- */
@@ -134,12 +167,12 @@
       function renderReadout() {
         const slots = buildSlots(state.tier);
         const s = slots[state.slot - 1];
-        document.getElementById("slotLabel").textContent = `Slot ${s.slot} (Month ${s.slot} keys)`;
+        document.getElementById("slotLabel").textContent = `Slot ${s.slot} (Month ${s.deliveryMonth ?? "pending"} keys)`;
         document.getElementById("slotSlider").value = s.slot;
         const bandEl = document.getElementById("readoutBand");
         bandEl.textContent = s.band.label;
         bandEl.className = "band-pill " + s.band.pill;
-        document.getElementById("readoutKeys").textContent = `Month ${s.slot}`;
+        document.getElementById("readoutKeys").textContent = `Month ${s.deliveryMonth ?? "pending"}`;
         document.getElementById("readoutDeposit").textContent = gbp(s.deposit);
         document.getElementById("readoutMonthly").textContent = gbp(s.monthly) + "/mo";
         document.getElementById("readoutTotal").textContent = gbp(s.total);
@@ -221,7 +254,7 @@
         document.getElementById("netIncomeVal").textContent = gbp(netIncome) + "/mo";
         document.getElementById("rentVal").textContent = gbp(rent) + "/mo";
         const slot = buildSlots(state.tier)[state.slot - 1];
-        const disposable = state.slot === 1 ? netIncome : netIncome - rent;
+        const disposable = state.slot <= 18 ? netIncome : netIncome - rent;
         const requiredDisposable = slot.monthly + 1000;
         const incomeShortfall = Math.max(0, requiredDisposable - disposable);
         const eligible = incomeShortfall === 0;
@@ -240,9 +273,9 @@
         summary.textContent = eligible
           ? "Your disposable income meets the selected slot's monthly contribution plus £1,000 living buffer, based on the figures entered."
           : issues.join(" ");
-        document.getElementById("fitDetail").textContent = state.slot === 1
-          ? "Slot 1 delivers the scheduled payout in Month 1, so current rent is not subtracted. This is an initial eligibility check, not final approval."
-          : "Slot " + state.slot + " is a waiting-period slot. Current rent is subtracted from take-home pay before checking that disposable income covers the monthly contribution plus a £1,000 living buffer. This is an initial eligibility check, not final approval.";
+        document.getElementById("fitDetail").textContent = state.slot <= 18
+          ? "Month 1 Band (Slots 1–18) receives keys in Month 1, so current rent is not subtracted. This is an initial eligibility check, not final approval."
+          : "Slots 19–100 are delivered through the rolling running-balance schedule. Current rent is subtracted from take-home pay before checking the monthly contribution plus a £1,000 living buffer. This is an initial eligibility check, not final approval.";
         document.getElementById("applyFilter").disabled = !eligible;
         document.getElementById("applyFilter").setAttribute("aria-disabled", eligible ? "false" : "true");
       }
