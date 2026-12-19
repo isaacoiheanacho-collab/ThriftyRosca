@@ -89,26 +89,40 @@ CREATE TABLE IF NOT EXISTS audit_logs (
   created_at timestamptz NOT NULL DEFAULT now()
 );
 
--- Published Explorer anchors, interpolated with the same two-segment linear method.
+-- Published Month 1 Band and running-balance schedule.
 WITH tier_anchors(tier,d1,m1,d50,m50,d100,m100) AS (
  VALUES
  (150000,37500,1800,26364,1243,15000,675),
- (200000,50000,2400,35152,1658,20000,900),
- (250000,62500,3000,43940,2072,25000,1125)
-), nums AS (SELECT generate_series(1,100) AS n), calculated AS (
- SELECT a.tier,n.n,
-  CASE WHEN n.n=1 THEN a.d1 WHEN n.n=50 THEN a.d50 WHEN n.n=100 THEN a.d100
-       WHEN n.n<50 THEN round(a.d1+(a.d50-a.d1)*(n.n-1)::numeric/49)
-       ELSE round(a.d50+(a.d100-a.d50)*(n.n-50)::numeric/50) END::integer AS deposit,
-  CASE WHEN n.n=1 THEN a.m1 WHEN n.n=50 THEN a.m50 WHEN n.n=100 THEN a.m100
-       WHEN n.n<50 THEN round(a.m1+(a.m50-a.m1)*(n.n-1)::numeric/49)
-       ELSE round(a.m50+(a.m100-a.m50)*(n.n-50)::numeric/50) END::integer AS monthly
- FROM tier_anchors a CROSS JOIN nums n
+ (200000,50000,35152,1658,20000,900),
+ (250000,62500,43940,2072,25000,1125)
+), base AS (
+ SELECT a.tier,n AS slot_number,
+  CASE WHEN n<50 THEN ceil((a.d1::numeric*49+(a.d50-a.d1)::numeric*(n-1))/49)
+       ELSE ceil((a.d50::numeric*50+(a.d100-a.d50)::numeric*(n-50))/50) END::integer AS deposit_raw,
+  CASE WHEN n<50 THEN ceil((a.m1::numeric*49+(a.m50-a.m1)::numeric*(n-1))/49)
+       ELSE ceil((a.m50::numeric*50+(a.m100-a.m50)::numeric*(n-50))/50) END::integer AS monthly_raw
+ FROM tier_anchors a CROSS JOIN generate_series(1,100) n
+), band_avg AS (
+ SELECT tier,ceil(sum(deposit_raw)::numeric/18)::integer AS band_deposit,
+             ceil(sum(monthly_raw)::numeric/18)::integer AS band_monthly
+ FROM base WHERE slot_number<=18 GROUP BY tier
+), slot_values AS (
+ SELECT b.tier,b.slot_number,
+  CASE WHEN b.slot_number<=18 THEN a.band_deposit ELSE b.deposit_raw END AS deposit_amount,
+  CASE WHEN b.slot_number<=18 THEN a.band_monthly ELSE b.monthly_raw END AS monthly_amount
+ FROM base b JOIN band_avg a USING(tier)
+), totals AS (
+ SELECT tier,sum(deposit_amount)::bigint AS deposits,sum(monthly_amount)::bigint AS pool
+ FROM slot_values GROUP BY tier
+), calculated AS (
+ SELECT s.*,
+  GREATEST(1,ceil((s.slot_number::numeric*s.tier-t.deposits)::numeric/NULLIF(t.pool,0)))::integer AS delivery_month
+ FROM slot_values s JOIN totals t USING(tier)
 )
-INSERT INTO slots(cohort_number,tier,slot_number,band,deposit_amount,monthly_amount,total_amount)
-SELECT 1,tier,n,
- CASE WHEN n<=30 THEN 'top' WHEN n<=70 THEN 'middle' ELSE 'entry' END,
- deposit,monthly,deposit+monthly*100
+INSERT INTO slots(cohort_number,tier,slot_number,band,deposit_amount,monthly_amount,total_amount,delivery_month)
+SELECT 1,tier,slot_number,
+ CASE WHEN slot_number<=30 THEN 'top' WHEN slot_number<=70 THEN 'middle' ELSE 'entry' END,
+ deposit_amount,monthly_amount,deposit_amount+monthly_amount*100,delivery_month
 FROM calculated
 ON CONFLICT(cohort_number,tier,slot_number) DO NOTHING;
 
