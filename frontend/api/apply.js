@@ -13,7 +13,7 @@ await client.query("BEGIN");
 const slotResult=await client.query("SELECT id,slot_number,band,deposit_amount,monthly_amount FROM slots WHERE id=$1 AND tier=$2 AND status='available' FOR UPDATE SKIP LOCKED",[requestedSlot,tier]);
 if(!slotResult.rowCount){await client.query("ROLLBACK");return send(res,409,{error:"That slot is no longer available. Please refresh the slot list."});}
 const slot=slotResult.rows[0];
-const disposable=slot.slot_number===1?income:income-rent;
+const disposable=slot.slot_number<=18?income:income-rent;
 const requiredDisposable=Number(slot.monthly_amount)+1000;
 const incomeShortfall=Math.max(0,requiredDisposable-disposable);
 if(incomeShortfall>0){await client.query("ROLLBACK");return send(res,422,{error:"You do not meet this slot's affordability requirement.",eligibility:{eligible:false,slot_number:slot.slot_number,required_deposit:Number(slot.deposit_amount),disposable_income:disposable,required_disposable_income:requiredDisposable,living_buffer:1000,monthly_income_shortfall:incomeShortfall,rent_applied:slot.slot_number!==1}});}
