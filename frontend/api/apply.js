@@ -10,13 +10,17 @@ const requestedSlot=Number(b.selected_slot_id);if(!Number.isSafeInteger(requeste
 let client;const uploaded=[];let committed=false;
 try{client=await pool.connect();for(const d of docs){const h=await head(d.key);if(Number(h.ContentLength)!==d.size_bytes||h.ContentType!==d.mime_type)throw new Error("Uploaded document metadata does not match");uploaded.push(d.key);}
 await client.query("BEGIN");
-const slotResult=await client.query("SELECT id,slot_number,band,deposit_amount,monthly_amount FROM slots WHERE id=$1 AND tier=$2 AND status='available' FOR UPDATE SKIP LOCKED",[requestedSlot,tier]);
+const slotResult=await client.query("SELECT id,slot_number,band,deposit_amount,monthly_amount,delivery_month FROM slots WHERE id=$1 AND tier=$2 AND status='available' FOR UPDATE SKIP LOCKED",[requestedSlot,tier]);
 if(!slotResult.rowCount){await client.query("ROLLBACK");return send(res,409,{error:"That slot is no longer available. Please refresh the slot list."});}
 const slot=slotResult.rows[0];
-const disposable=slot.slot_number<=18?income:income-rent;
+const deliveryMonth=Number(slot.delivery_month);
+if(!Number.isInteger(deliveryMonth)||deliveryMonth<1||deliveryMonth>100){await client.query("ROLLBACK");return send(res,503,{error:"This slot has no verified delivery month. Please refresh the available slots."});}
+const rentMonths=Math.max(0,deliveryMonth-1);
+const effectiveRent=Math.ceil(rent*rentMonths/100);
+const disposable=income-effectiveRent;
 const requiredDisposable=Number(slot.monthly_amount)+1000;
 const incomeShortfall=Math.max(0,requiredDisposable-disposable);
-if(incomeShortfall>0){await client.query("ROLLBACK");return send(res,422,{error:"You do not meet this slot's affordability requirement.",eligibility:{eligible:false,slot_number:slot.slot_number,required_deposit:Number(slot.deposit_amount),disposable_income:disposable,required_disposable_income:requiredDisposable,living_buffer:1000,monthly_income_shortfall:incomeShortfall,rent_applied:slot.slot_number!==1}});}
+if(incomeShortfall>0){await client.query("ROLLBACK");return send(res,422,{error:"You do not meet this slot's affordability requirement.",eligibility:{eligible:false,slot_number:slot.slot_number,required_deposit:Number(slot.deposit_amount),disposable_income:disposable,required_disposable_income:requiredDisposable,living_buffer:1000,monthly_income_shortfall:incomeShortfall,delivery_month:deliveryMonth,effective_monthly_rent:effectiveRent,rent_months:rentMonths}});}
 const a=await client.query(`INSERT INTO applications(first_name,last_name,date_of_birth,email,phone,address_line1,address_line2,city,postcode,tier,net_monthly_income,current_rent,available_deposit,calculated_band,selected_slot_id,assigned_admin_id,declaration_company,declaration_lock,declaration_formation,declaration_reservation_fee,gdpr_consent)
 VALUES($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,NULL,$13,$14,NULL,$15,$16,$17,$18,$19) RETURNING id,application_number,fcfs_timestamp,status`,
 [clean(b.first_name),clean(b.last_name),b.date_of_birth||null,clean(b.email,254).toLowerCase(),clean(b.phone,30),clean(b.address_line1),clean(b.address_line2),clean(b.city),clean(b.postcode,20),tier,income,rent,slot.band,slot.id,true,true,true,true,true]);
