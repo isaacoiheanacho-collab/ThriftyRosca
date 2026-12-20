@@ -46,7 +46,8 @@ if (allowedOrigins.length > 0) {
         callback(new Error("Origin not allowed by CORS"));
       }
     },
-    methods: ["GET", "POST", "OPTIONS"],
+    methods: ["GET", "POST", "PATCH", "OPTIONS"],
+    credentials: true,
     allowedHeaders: ["Content-Type", "Accept"],
     maxAge: 600
   }));
