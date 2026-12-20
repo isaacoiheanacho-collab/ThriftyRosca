@@ -2,6 +2,8 @@ import { Router, Request, Response, NextFunction } from "express";
 import { createHmac, randomBytes, scrypt as scryptCb, timingSafeEqual } from "node:crypto";
 import { promisify } from "node:util";
 import { Pool } from "pg";
+import { S3Client, GetObjectCommand } from "@aws-sdk/client-s3";
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 
 const scrypt = promisify(scryptCb);
 type Session = { sub: string; role: "admin" | "super_admin"; exp: number };
@@ -206,6 +208,23 @@ export function operationsRouter(pool: Pool): Router {
     const status = String(req.query.status ?? "").trim();
     const q = await pool.query(`SELECT ap.id,ap.application_number,ap.first_name,ap.last_name,ap.email,ap.tier,ap.calculated_band,ap.status,ap.created_at,ap.assigned_admin_id,sl.slot_number,sl.delivery_month FROM applications ap LEFT JOIN slots sl ON sl.id=ap.selected_slot_id WHERE ($1::boolean OR ap.assigned_admin_id=$2) AND ($3='' OR ap.tier::text=$3) AND ($4='' OR ap.status=$4) AND ($5='' OR ap.application_number::text ILIKE '%'||$5||'%' OR ap.first_name ILIKE '%'||$5||'%' OR ap.last_name ILIKE '%'||$5||'%' OR ap.email ILIKE '%'||$5||'%') ORDER BY ap.created_at DESC LIMIT 250`, [a.role === "super_admin",a.id,tier,status,search]);
     res.setHeader("Cache-Control","no-store"); res.json({applications:q.rows});
+  });
+  router.get("/admin/documents/:id/download", auth, async (req, res) => {
+    const a = (req as Request & {admin:{id:string;role:string}}).admin;
+    try {
+      const q = await pool.query(`SELECT d.storage_key,d.original_name,d.mime_type
+        FROM application_documents d
+        JOIN applications ap ON ap.id=d.application_id
+        WHERE d.id=$1 AND ($2::boolean OR ap.assigned_admin_id=$3)`,[req.params.id,a.role==="super_admin",a.id]);
+      if (!q.rowCount) return res.status(404).json({error:"Document not found or access denied."});
+      const required=["AWS_ACCESS_KEY_ID","AWS_SECRET_ACCESS_KEY","AWS_REGION","AWS_ENDPOINT_URL_S3","S3_BUCKET_NAME"];
+      if(required.some(k=>!process.env[k])) return res.status(503).json({error:"Secure document storage is not configured on Render."});
+      const s3=new S3Client({region:process.env.AWS_REGION,endpoint:process.env.AWS_ENDPOINT_URL_S3,forcePathStyle:true,credentials:{accessKeyId:process.env.AWS_ACCESS_KEY_ID!,secretAccessKey:process.env.AWS_SECRET_ACCESS_KEY!}});
+      const d=q.rows[0];
+      const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:process.env.S3_BUCKET_NAME!,Key:d.storage_key,ResponseContentType:d.mime_type,ResponseContentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(d.original_name)}),{expiresIn:120});
+      res.setHeader("Cache-Control","no-store");
+      return res.json({url,expires_in:120});
+    } catch(e) { console.error("Secure document download",e); return res.status(503).json({error:"Unable to prepare secure document download."}); }
   });
   router.get("/admin/applications/:id", auth, async (req, res) => {
     const a = (req as Request & {admin:{id:string;role:string}}).admin;
