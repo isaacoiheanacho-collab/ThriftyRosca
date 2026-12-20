@@ -198,6 +198,38 @@ export function operationsRouter(pool: Pool): Router {
     const q = await pool.query(`SELECT ap.id,ap.application_number,ap.first_name,ap.last_name,ap.email,ap.tier,ap.calculated_band,ap.status,ap.created_at,ap.assigned_admin_id,sl.slot_number,sl.delivery_month FROM applications ap LEFT JOIN slots sl ON sl.id=ap.selected_slot_id WHERE ($1::boolean OR ap.assigned_admin_id=$2) ORDER BY ap.created_at DESC LIMIT 250`, [a.role === "super_admin",a.id]);
     res.setHeader("Cache-Control","no-store"); res.json({applications:q.rows});
   });
+  router.get("/admin/applications/:id", auth, async (req, res) => {
+    const a = (req as Request & {admin:{id:string;role:string}}).admin;
+    const q = await pool.query(`SELECT ap.*,sl.slot_number,sl.delivery_month,sl.deposit_amount,sl.monthly_amount,sl.total_amount FROM applications ap LEFT JOIN slots sl ON sl.id=ap.selected_slot_id WHERE ap.id=$1 AND ($2::boolean OR ap.assigned_admin_id=$3)`,[req.params.id,a.role==="super_admin",a.id]);
+    if(!q.rowCount) return res.status(404).json({error:"Application not found."});
+    const d = await pool.query("SELECT id,doc_type,original_name,mime_type,size_bytes,uploaded_at,storage_key FROM application_documents WHERE application_id=$1 ORDER BY uploaded_at",[req.params.id]);
+    const documents = d.rows.map(x=>({...x,download_url:null}));
+    res.setHeader("Cache-Control","no-store");
+    return res.json({application:q.rows[0],documents});
+  });
+  router.patch("/admin/applications/:id", auth, async (req, res) => {
+    const a=(req as Request & {admin:{id:string;role:string}}).admin;
+    const status=String(req.body?.status??"");
+    const notes=typeof req.body?.internal_notes==="string"?req.body.internal_notes.slice(0,10000):null;
+    if(!["under_review","approved","rejected","documents_requested","waitlisted"].includes(status)) return res.status(400).json({error:"Invalid review action."});
+    const client=await pool.connect();
+    try{
+      await client.query("BEGIN");
+      const q=await client.query("SELECT selected_slot_id FROM applications WHERE id=$1 AND ($2::boolean OR assigned_admin_id=$3) FOR UPDATE",[req.params.id,a.role==="super_admin",a.id]);
+      if(!q.rowCount){await client.query("ROLLBACK");return res.status(404).json({error:"Application not found."});}
+      await client.query("UPDATE applications SET status=$1,internal_notes=COALESCE($2,internal_notes),updated_at=now() WHERE id=$3",[status,notes,req.params.id]);
+      if(status==="rejected"&&q.rows[0].selected_slot_id) await client.query("UPDATE slots SET status='available' WHERE id=$1 AND status='pending_review'",[q.rows[0].selected_slot_id]);
+      if(status==="approved"&&q.rows[0].selected_slot_id) await client.query("UPDATE slots SET status='reserved' WHERE id=$1 AND status='pending_review'",[q.rows[0].selected_slot_id]);
+      await client.query("INSERT INTO audit_logs(actor_admin_id,action,target_type,target_id,metadata) VALUES($1,$2,'application',$3,$4)",[a.id,"application_"+status,req.params.id,JSON.stringify({notes_changed:notes!==null})]);
+      await client.query("COMMIT");
+      return res.json({ok:true,status});
+    }catch(e){await client.query("ROLLBACK").catch(()=>{});console.error("Render review update",e);return res.status(503).json({error:"Unable to save application review."});}
+    finally{client.release();}
+  });
+  router.get("/admin/audit-logs", superAdmin, async (_req,res)=>{
+    const q=await pool.query("SELECT l.id,l.created_at,l.action,l.target_type,l.target_id,l.metadata,u.name AS actor_name FROM audit_logs l LEFT JOIN admin_users u ON u.id=l.actor_admin_id ORDER BY l.created_at DESC LIMIT 500");
+    return res.json({logs:q.rows});
+  });
   router.get("/admin/cohorts", auth, async (req, res) => {
     const a = (req as Request & {admin:{id:string;role:string}}).admin;
     const q = await pool.query(`SELECT c.id,c.admin_id,c.admin_cohort_number,c.tier,c.status,c.created_at,count(cm.id)::integer AS member_count FROM cohorts c LEFT JOIN cohort_members cm ON cm.cohort_id=c.id WHERE ($1::boolean OR c.admin_id=$2) GROUP BY c.id ORDER BY c.admin_id,c.admin_cohort_number`, [a.role === "super_admin",a.id]);
