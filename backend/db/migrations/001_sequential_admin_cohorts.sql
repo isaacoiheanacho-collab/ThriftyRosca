@@ -65,62 +65,33 @@ LANGUAGE plpgsql
 AS $$
 DECLARE
   v_admin_id uuid;
-  v_member_count integer;
 BEGIN
   PERFORM pg_advisory_xact_lock(hashtext('thriftyrosca:sequential-admin-allocation'));
 
-  SELECT a.id,
-         COALESCE((
-           SELECT count(*)::integer
-           FROM cohort_members cm
-           JOIN cohorts c ON c.id = cm.cohort_id
-           WHERE c.admin_id = a.id
-         ), 0)
-    INTO v_admin_id, v_member_count
+  -- First administrator in sequence with fewer than 1,000 admitted members.
+  -- This ensures later admins receive no applications while an earlier admin
+  -- still has cohort capacity. Rejected/pending applications do not count.
+  SELECT a.id
+    INTO v_admin_id
   FROM admin_users a
   WHERE a.role = 'admin'
     AND a.active = true
+    AND COALESCE((
+      SELECT count(*)::integer
+      FROM cohort_members cm
+      JOIN cohorts c ON c.id = cm.cohort_id
+      WHERE c.admin_id = a.id
+    ), 0) < 1000
   ORDER BY a.allocation_order ASC, a.created_at ASC, a.id ASC
-  FOR UPDATE
-  LIMIT 1;
-
-  IF v_admin_id IS NULL THEN
-    RETURN NULL;
-  END IF;
-
-  -- Advance only after 1,000 actual cohort admissions.
-  IF v_member_count >= 1000 THEN
-    SELECT a.id
-      INTO v_admin_id
-    FROM admin_users a
-    WHERE a.role = 'admin'
-      AND a.active = true
-      AND a.allocation_order > (
-        SELECT current_admin.allocation_order
-        FROM admin_users current_admin
-        WHERE current_admin.id = (
-          SELECT first_admin.id
-          FROM admin_users first_admin
-          WHERE first_admin.role = 'admin' AND first_admin.active = true
-          ORDER BY first_admin.allocation_order, first_admin.created_at, first_admin.id
-          LIMIT 1
-        )
-      )
-      AND COALESCE((
-        SELECT count(*)::integer
-        FROM cohort_members cm
-        JOIN cohorts c ON c.id = cm.cohort_id
-        WHERE c.admin_id = a.id
-      ), 0) < 1000
-    ORDER BY a.allocation_order ASC, a.created_at ASC, a.id ASC
-    LIMIT 1;
-  END IF;
+  LIMIT 1
+  FOR UPDATE;
 
   IF v_admin_id IS NOT NULL THEN
     UPDATE applications
        SET assigned_admin_id = v_admin_id,
            updated_at = now()
-     WHERE id = p_application_id;
+     WHERE id = p_application_id
+       AND assigned_admin_id IS NULL;
   END IF;
 
   RETURN v_admin_id;
