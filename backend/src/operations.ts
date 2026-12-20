@@ -129,7 +129,7 @@ export function operationsRouter(pool: Pool): Router {
       const u = q.rows[0];
       if (!u || !u.active || !(await passwordMatches(password, u.password_hash))) return res.status(401).json({ error: "Email or password is incorrect." });
       const token = signSession({ sub: u.id, role: u.role, exp: Date.now() + 8 * 60 * 60 * 1000 });
-      res.setHeader("Set-Cookie", COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=28800");
+      res.setHeader("Set-Cookie", COOKIE + "=" + token + "; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=28800");
       await pool.query("INSERT INTO audit_logs(actor_admin_id,action,target_type,target_id) VALUES($1,'admin_login_render','admin_user',$1)", [u.id]);
       return res.json({ user: { id: u.id, name: u.name, email: u.email, role: u.role } });
     } catch (e) { console.error("Render admin login", e); return res.status(503).json({ error: "Sign-in temporarily unavailable." }); }
@@ -137,7 +137,7 @@ export function operationsRouter(pool: Pool): Router {
 
   router.get("/auth/me", auth, (req, res) => res.json({ user: (req as Request & { admin?: unknown }).admin }));
   router.post("/auth/logout", (_req, res) => {
-    res.setHeader("Set-Cookie", COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=Strict; Max-Age=0");
+    res.setHeader("Set-Cookie", COOKIE + "=; Path=/; HttpOnly; Secure; SameSite=None; Max-Age=0");
     res.status(204).end();
   });
 
