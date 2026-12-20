@@ -83,6 +83,42 @@ export function operationsRouter(pool: Pool): Router {
     res.status(204).end();
   });
 
+  // Vercel submits a durable outbox event after its application transaction commits.
+  // This endpoint is private server-to-server and is safe to retry.
+  router.post("/internal/handoff/process", async (req, res) => {
+    const expected = process.env.VERCEL_RENDER_SHARED_SECRET;
+    const supplied = req.header("x-thrifty-handoff-secret") ?? "";
+    if (!expected || expected.length < 32 || supplied.length !== expected.length ||
+        !timingSafeEqual(Buffer.from(supplied), Buffer.from(expected))) {
+      return res.status(401).json({ error: "Unauthorized handoff." });
+    }
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const pending = await client.query(`
+        SELECT id, application_id
+        FROM render_handoff_outbox
+        WHERE status IN ('pending','failed')
+        ORDER BY created_at, id
+        FOR UPDATE SKIP LOCKED
+        LIMIT 25
+      `);
+      const processed: string[] = [];
+      for (const row of pending.rows) {
+        await client.query("UPDATE render_handoff_outbox SET status='processing',attempts=attempts+1 WHERE id=$1", [row.id]);
+        await client.query("SELECT assign_application_to_active_admin($1)", [row.application_id]);
+        await client.query("UPDATE render_handoff_outbox SET status='processed',processed_at=now(),last_error=NULL WHERE id=$1", [row.id]);
+        processed.push(row.application_id);
+      }
+      await client.query("COMMIT");
+      return res.json({ ok: true, processed_count: processed.length, application_ids: processed });
+    } catch (e) {
+      await client.query("ROLLBACK").catch(() => {});
+      console.error("Render handoff processing failed", e);
+      return res.status(503).json({ error: "Handoff processing failed; events remain retryable." });
+    } finally { client.release(); }
+  });
+
   router.get("/admin/users", superAdmin, async (_req, res) => {
     const q = await pool.query("SELECT id,name,email,role,allocation_order,max_capacity,active,created_at FROM admin_users ORDER BY role,allocation_order NULLS FIRST,created_at");
     res.json({ users: q.rows });
