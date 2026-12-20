@@ -164,18 +164,25 @@ BEGIN
     RAISE EXCEPTION 'Assigned Cohort Admin is not active';
   END IF;
 
-  SELECT c.id, count(cm.id)::integer
-    INTO v_cohort_id, v_count
+  SELECT c.id
+    INTO v_cohort_id
   FROM cohorts c
-  LEFT JOIN cohort_members cm ON cm.cohort_id = c.id
   WHERE c.admin_id = v_admin_id
     AND c.tier = v_tier
     AND c.status = 'open'
-  GROUP BY c.id, c.admin_cohort_number
-  HAVING count(cm.id) < 100
   ORDER BY c.admin_cohort_number
   LIMIT 1
-  FOR UPDATE OF c;
+  FOR UPDATE;
+
+  IF v_cohort_id IS NOT NULL THEN
+    SELECT count(*)::integer INTO v_count
+    FROM cohort_members
+    WHERE cohort_id = v_cohort_id;
+    IF v_count >= 100 THEN
+      UPDATE cohorts SET status = 'full', updated_at = now() WHERE id = v_cohort_id;
+      v_cohort_id := NULL;
+    END IF;
+  END IF;
 
   IF v_cohort_id IS NULL THEN
     SELECT COALESCE(max(admin_cohort_number), 0) + 1
