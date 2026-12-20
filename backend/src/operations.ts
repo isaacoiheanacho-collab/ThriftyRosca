@@ -57,6 +57,58 @@ function requireSession(pool: Pool, roles?: string[]) {
     } catch (e) { next(e); }
   };
 }
+export function startHandoffWorker(pool: Pool): NodeJS.Timeout {
+  const tick = async () => {
+    const client = await pool.connect();
+    try {
+      await client.query("BEGIN");
+      const rows = await client.query(`
+        SELECT id, application_id
+        FROM render_handoff_outbox
+        WHERE status IN ('pending','failed')
+        ORDER BY created_at,id
+        FOR UPDATE SKIP LOCKED
+        LIMIT 20
+      `);
+      for (const event of rows.rows) {
+        await client.query("UPDATE render_handoff_outbox SET status='processing',attempts=attempts+1 WHERE id=$1",[event.id]);
+        await client.query("SELECT assign_application_to_active_admin($1)",[event.application_id]);
+        const assigned = await client.query(`
+          SELECT ap.application_number, ap.tier, ap.email AS applicant_email,
+                 ap.assigned_admin_id, u.email AS admin_email, u.name AS admin_name
+          FROM applications ap
+          LEFT JOIN admin_users u ON u.id=ap.assigned_admin_id
+          WHERE ap.id=$1
+        `,[event.application_id]);
+        const a = assigned.rows[0];
+        if (a?.assigned_admin_id && process.env.BREVO_API_KEY && process.env.BREVO_SENDER_EMAIL) {
+          const recipients = [a.admin_email].filter((v): v is string => typeof v === "string" && v.length > 0);
+          if (recipients.length) {
+            const response = await fetch("https://api.brevo.com/v3/smtp/email",{
+              method:"POST",
+              headers:{"api-key":process.env.BREVO_API_KEY,"Content-Type":"application/json"},
+              body:JSON.stringify({
+                sender:{email:process.env.BREVO_SENDER_EMAIL},
+                to:recipients.map(email=>({email})),
+                subject:"New application assigned to your Thrifty ROSCA cohort queue",
+                htmlContent:"<p>Hello "+String(a.admin_name||"Cohort Admin")+",</p><p>Application #"+a.application_number+" has been assigned to your review queue.</p><p>Tier: £"+Number(a.tier).toLocaleString("en-GB")+"</p><p>Please sign in to the administration dashboard to review it.</p>"
+              })
+            });
+            if (!response.ok) throw new Error("Brevo notification HTTP "+response.status);
+          }
+        }
+        await client.query("UPDATE render_handoff_outbox SET status='processed',processed_at=now(),last_error=NULL WHERE id=$1",[event.id]);
+      }
+      await client.query("COMMIT");
+    } catch (e) {
+      await client.query("ROLLBACK").catch(()=>{});
+      console.error("Render outbox worker tick failed",e);
+    } finally { client.release(); }
+  };
+  void tick();
+  return setInterval(() => { void tick(); }, 15000);
+}
+
 export function operationsRouter(pool: Pool): Router {
   const router = Router();
   const auth = requireSession(pool);
