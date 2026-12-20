@@ -223,7 +223,7 @@ export function operationsRouter(pool: Pool): Router {
       const d=q.rows[0];
       const url=await getSignedUrl(s3,new GetObjectCommand({Bucket:process.env.S3_BUCKET_NAME!,Key:d.storage_key,ResponseContentType:d.mime_type,ResponseContentDisposition:"attachment; filename*=UTF-8''"+encodeURIComponent(d.original_name)}),{expiresIn:120});
       res.setHeader("Cache-Control","no-store");
-      return res.json({url,expires_in:120});
+      return res.redirect(302,url);
     } catch(e) { console.error("Secure document download",e); return res.status(503).json({error:"Unable to prepare secure document download."}); }
   });
   router.get("/admin/applications/:id", auth, async (req, res) => {
@@ -233,7 +233,7 @@ export function operationsRouter(pool: Pool): Router {
     const d = await pool.query("SELECT id,doc_type,original_name,mime_type,size_bytes,uploaded_at,storage_key FROM application_documents WHERE application_id=$1 ORDER BY uploaded_at",[req.params.id]);
     const documents = d.rows.map(x=>({...x,download_url:null}));
     res.setHeader("Cache-Control","no-store");
-    return res.json({application:q.rows[0],documents});
+    return res.json({application:q.rows[0],documents:d.rows.map(x=>({...x,download_url:"/api/v1/admin/documents/"+x.id+"/download"}))});
   });
   router.patch("/admin/applications/:id", auth, async (req, res) => {
     const a=(req as Request & {admin:{id:string;role:string}}).admin;
