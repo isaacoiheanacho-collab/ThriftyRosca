@@ -105,8 +105,14 @@ export function startHandoffWorker(pool: Pool): NodeJS.Timeout {
       console.error("Render outbox worker tick failed",e);
     } finally { client.release(); }
   };
+  // Startup pass processes any existing pending handoffs once. Thereafter the worker defaults to hourly polling to minimise idle compute during the pre-launch period. Set HANDOFF_WORKER_INTERVAL_MS=15000 after launch when application volume justifies faster processing.
   void tick();
-  return setInterval(() => { void tick(); }, 15000);
+  const configuredInterval = Number(process.env.HANDOFF_WORKER_INTERVAL_MS);
+  const intervalMs = Number.isInteger(configuredInterval) && configuredInterval >= 60000
+    ? configuredInterval
+    : 60 * 60 * 1000;
+  console.log(`Render handoff worker interval: ${intervalMs}ms`);
+  return setInterval(() => { void tick(); }, intervalMs);
 }
 
 export function operationsRouter(pool: Pool): Router {
