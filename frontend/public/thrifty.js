@@ -254,7 +254,10 @@
         document.getElementById("netIncomeVal").textContent = gbp(netIncome) + "/mo";
         document.getElementById("rentVal").textContent = gbp(rent) + "/mo";
         const slot = buildSlots(state.tier)[state.slot - 1];
-        const disposable = state.slot <= 18 ? netIncome : netIncome - rent;
+        const deliveryMonth = Number(slot.deliveryMonth);
+        const rentMonths = Number.isInteger(deliveryMonth) && deliveryMonth >= 1 && deliveryMonth <= 100 ? Math.max(0, deliveryMonth - 1) : 0;
+        const effectiveRent = Math.ceil(rent * rentMonths / 100);
+        const disposable = netIncome - effectiveRent;
         const requiredDisposable = slot.monthly + 1000;
         const incomeShortfall = Math.max(0, requiredDisposable - disposable);
         const eligible = incomeShortfall === 0;
@@ -266,6 +269,7 @@
         document.getElementById("fitDepositRequired").textContent = gbp(slot.deposit);
         document.getElementById("fitMonthlyRequired").textContent = gbp(slot.monthly) + "/mo";
         document.getElementById("fitDisposable").textContent = gbp(disposable) + "/mo";
+        document.getElementById("fitDetail").dataset.effectiveRent = String(effectiveRent);
         document.getElementById("fitRequiredIncome").textContent = gbp(requiredDisposable) + "/mo";
         const summary = document.getElementById("fitSummary");
         const issues = [];
@@ -273,9 +277,7 @@
         summary.textContent = eligible
           ? "Your disposable income meets the selected slot's monthly contribution plus £1,000 living buffer, based on the figures entered."
           : issues.join(" ");
-        document.getElementById("fitDetail").textContent = state.slot <= 18
-          ? "Month 1 Band (Slots 1–18) receives keys in Month 1, so current rent is not subtracted. This is an initial eligibility check, not final approval."
-          : "Slots 19–100 are delivered through the rolling running-balance schedule. Current rent is subtracted from take-home pay before checking the monthly contribution plus a £1,000 living buffer. This is an initial eligibility check, not final approval.";
+        document.getElementById("fitDetail").textContent = "Effective monthly rent is current rent × (delivery month − 1) ÷ 100, rounded up to the next whole pound. Month 1 delivery has £0 effective rent; the rent weighting increases with the number of months before keys. This affects the affordability calculation only: members remain responsible for paying their actual rent until property completion. This is an initial eligibility check, not final approval.";
         document.getElementById("applyFilter").disabled = !eligible;
         document.getElementById("applyFilter").setAttribute("aria-disabled", eligible ? "false" : "true");
       }
