@@ -201,7 +201,10 @@ export function operationsRouter(pool: Pool): Router {
 
   router.get("/admin/applications", auth, async (req, res) => {
     const a = (req as Request & {admin:{id:string;role:string}}).admin;
-    const q = await pool.query(`SELECT ap.id,ap.application_number,ap.first_name,ap.last_name,ap.email,ap.tier,ap.calculated_band,ap.status,ap.created_at,ap.assigned_admin_id,sl.slot_number,sl.delivery_month FROM applications ap LEFT JOIN slots sl ON sl.id=ap.selected_slot_id WHERE ($1::boolean OR ap.assigned_admin_id=$2) ORDER BY ap.created_at DESC LIMIT 250`, [a.role === "super_admin",a.id]);
+    const search = String(req.query.q ?? "").trim().slice(0, 120);
+    const tier = String(req.query.tier ?? "").trim();
+    const status = String(req.query.status ?? "").trim();
+    const q = await pool.query(`SELECT ap.id,ap.application_number,ap.first_name,ap.last_name,ap.email,ap.tier,ap.calculated_band,ap.status,ap.created_at,ap.assigned_admin_id,sl.slot_number,sl.delivery_month FROM applications ap LEFT JOIN slots sl ON sl.id=ap.selected_slot_id WHERE ($1::boolean OR ap.assigned_admin_id=$2) AND ($3='' OR ap.tier::text=$3) AND ($4='' OR ap.status=$4) AND ($5='' OR ap.application_number::text ILIKE '%'||$5||'%' OR ap.first_name ILIKE '%'||$5||'%' OR ap.last_name ILIKE '%'||$5||'%' OR ap.email ILIKE '%'||$5||'%') ORDER BY ap.created_at DESC LIMIT 250`, [a.role === "super_admin",a.id,tier,status,search]);
     res.setHeader("Cache-Control","no-store"); res.json({applications:q.rows});
   });
   router.get("/admin/applications/:id", auth, async (req, res) => {
