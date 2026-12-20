@@ -781,7 +781,7 @@ input[type="range"]::-moz-range-thumb{
                 <span id="fitPill" class="band-pill band-mid">Checking…</span>
               </div>
               <p class="fit-summary" id="fitSummary">Select a slot in the Explorer to see its requirements.</p>
-              <p class="fit-detail" id="fitDetail">Month 1 Band (Slots 1–18): rent is not subtracted. Slots 19–100: current rent is subtracted while waiting for their running-balance delivery month.</p>
+              <p class="fit-detail" id="fitDetail">All slots use pro-rated effective monthly rent: current rent × (delivery month − 1) ÷ 100, rounded up to the next whole pound. Month 1 delivery has £0 effective rent; the weighting increases with the number of months before keys. Actual rent remains payable until property completion.</p>
               <div class="field-scale" style="margin-top:12px"><span>Selected slot</span><strong id="fitSlot">Slot 1</strong></div>
               <div class="field-scale"><span>Required upfront deposit</span><strong id="fitDepositRequired">—</strong></div>
               <div class="field-scale"><span>Required monthly contribution</span><strong id="fitMonthlyRequired">—</strong></div>
@@ -835,7 +835,7 @@ input[type="range"]::-moz-range-thumb{
             <th scope="row">£150k Property — Total Outlay</th>
             <td>~£275,100, including approximately £125,100 interest.</td>
             <td>
-              <div class="mortgage-slot-cost"><strong>Month 1 Band (Slots 1–18): £207,469</strong><span>£35,569 deposit + (£1,704 × 100 = £170,400) contributions + £1,500 service fee. No waiting-period rent deducted.</span></div>
+              <div class="mortgage-slot-cost"><strong>Month 1 Band (Slots 1–18): £207,469</strong><span>£35,569 deposit + (£1,704 × 100 = £170,400) contributions + £1,500 service fee. 0% effective rent used in affordability; actual rent remains payable until completion.</span></div>
               <div class="mortgage-slot-cost"><strong>Slot #100: ~£84,000</strong><span>£15,000 deposit + (£675 × 100 = £67,500) contributions + £1,500 service fee. Add illustrative rent for the actual waiting period, subject to the delivery schedule.</span></div>
             </td>
           </tr>
@@ -861,7 +861,7 @@ input[type="range"]::-moz-range-thumb{
 
     <aside class="mortgage-disclosure" aria-label="Comparison assumptions and important information">
       <p><strong>How to read these estimates:</strong> Mortgage totals assume a 10% deposit and a 25-year repayment term calculated at an illustrative 5.97% fixed rate. The rate and totals are estimates, not a mortgage offer or guaranteed rate. Mortgage figures exclude arrangement fees, valuation and legal costs, stamp duty, insurance and maintenance.</p>
-      <p><strong>Thrifty ROSCA totals:</strong> Each total adds the stated upfront deposit, 100 monthly contributions and the 1% payout service fee. The delivery month for Slot 50 is Month 40 in each tier; Slot 100 is scheduled for Month 100. Waiting-period rent, if illustrated, must be calculated using the actual delivery month rather than assuming every slot waits 100 months. No waiting-period rent is deducted for Slots 1–18.</p>
+      <p><strong>Thrifty ROSCA totals:</strong> Each total adds the stated upfront deposit, 100 monthly contributions and the 1% payout service fee. The delivery month for Slot 50 is Month 40 in each tier; Slot 100 is scheduled for Month 100. Waiting-period rent, if illustrated, must be calculated using the actual delivery month rather than assuming every slot waits 100 months. Month 1 Band has 0% effective rent for affordability. Actual rent remains payable until property completion.</p>
       <p>All figures are illustrative and do not include every possible property-purchase, ownership or participation cost. Actual costs, timing and outcomes may differ.</p>
     </aside>
   </div>
@@ -971,7 +971,7 @@ input[type="range"]::-moz-range-thumb{
 </details>
 <details>
 <summary>How is my slot number chosen? <span class="plus">+</span></summary>
-<p>For Slots 1–18, current rent is not deducted from net take-home pay for the initial affordability check. For Slots 19–100, current rent is deducted. Your verified affordability determines which salary band you qualify for—Top Band (Slots 1–30, including the Month 1 Band, Slots 1–18), Middle Band (Slots 31–70), or Entry / Rent-Squeezed Band (Slots 71–100). Second, once your application is cleared—including Open Banking verification of your deposit funds and approval/delivery of your active On-Demand Bank Guarantee or Surety Bond—and your £1,000–£1,500 reservation fee is confirmed, your registration timestamp determines first-come, first-served (FCFS) priority to pick any open slot within your band.</p>
+<p>For every slot, effective monthly rent is calculated as current monthly rent × (delivery month − 1) ÷ 100, rounded up to the next whole pound. Disposable income is net monthly income minus that effective rent. The required disposable income is the slot monthly contribution plus £1,000. Slots 1–18 have a Month 1 delivery month and therefore £0 effective rent; later slots have progressively higher rent weighting. This is an affordability calculation only: actual rent remains payable until keys are received and property completion takes place. Your verified affordability determines which salary band you qualify for—Top Band (Slots 1–30, including the Month 1 Band, Slots 1–18), Middle Band (Slots 31–70), or Entry / Rent-Squeezed Band (Slots 71–100). Second, once your application is cleared—including Open Banking verification of your deposit funds and approval/delivery of your active On-Demand Bank Guarantee or Surety Bond—and your £1,000–£1,500 reservation fee is confirmed, your registration timestamp determines first-come, first-served (FCFS) priority to pick any open slot within your band.</p>
 </details>
 <details>
 <summary>Where does my deposit stay while we are waiting for all 100 members to join? <span class="plus">+</span></summary>
